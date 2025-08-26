@@ -421,7 +421,7 @@ function NavbarContent() {
                   <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse" />
                 ) : status === "loading" ? (
                   <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse" />
-                ) : session ? (
+                ) : !session ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       asChild
@@ -447,11 +447,11 @@ function NavbarContent() {
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-gray-900 truncate">
                               {/* {session.user?.name || "User"} */}
-                              Furqan Ahmad
+                              Stickball User
                             </p>
                             <p className="text-xs text-gray-600 truncate">
                               {/* {session.user?.email} */}
-                              hfurqan.se@gmail.com
+                              developers@stickball.biz
                             </p>
                             <div className="flex items-center mt-1">
                               <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>

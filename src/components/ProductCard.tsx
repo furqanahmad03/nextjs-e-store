@@ -93,11 +93,11 @@ export default function ProductCard({ product }: Props) {
 
   return (
     <div className="group relative bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
-      <div className="aspect-square bg-gray-200 relative overflow-hidden">
+      <div className="aspect-square bg-gray-200 p-3 relative overflow-hidden">
         <img
           src={getImagePath(product.image)}
           alt={product.name}
-          className={`w-full h-full object-cover transition-all duration-300 group-hover:scale-105 ${
+          className={`w-full h-full object-contain transition-all duration-300 group-hover:scale-105 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
           onLoad={() => setImageLoaded(true)}

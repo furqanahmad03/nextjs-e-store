@@ -110,13 +110,13 @@
     "myWishList": "My WishList"
   },
   "footer": {
-    "exclusive": "Exclusive",
+    "exclusive": "Stickball",
     "subscribe": "Subscribe",
     "subscribeText": "Get 10% off your first order",
     "emailPlaceholder": "Enter your email",
     "support": "Support",
-    "supportAddress": "111 Bijoy sarani, Dhaka, DH 1515, Bangladesh.",
-    "supportEmail": "exclusive@gmail.com",
+    "supportAddress": "60 State St, Suite 1100, Boston MA 02109.",
+    "supportEmail": "stickball@gmail.com",
     "supportPhone": "+88015-88888-9999",
     "account": "Account",
     "myAccount": "My Account",
@@ -131,7 +131,7 @@
     "contact": "Contact",
     "downloadApp": "Download App",
     "downloadAppText": "Save $3 with App New User Only",
-    "copyright": "© Copyright Rimel 2022. All right reserved"
+    "copyright": "© Copyright Stickball 2022. All right reserved"
   },
   "sidebar": {
     "categories": "Categories",
@@ -286,8 +286,8 @@
     "heroTitle": "About Us",
     "heroDescription": "Discover our journey, mission, and the passionate team behind your favorite online shopping destination.",
     "ourStory": "Our Story",
-    "storyText1": "Launched in 2015, Exclusive is South Asia's premier online shopping marketplace with an active presence in Bangladesh. Supported by wide range of tailored marketing, data and service solutions, Exclusive has 10,500 sellers and 300 brands and serves 3 millions customers across the region.",
-    "storyText2": "Exclusive has more than 1 Million products to offer, growing at a very fast. Exclusive offers a diverse assortment in categories ranging from consumer electronics to fashion, home & living, beauty, and more.",
+    "storyText1": "Launched in 2015, Stickball is North America's premier online shopping marketplace with an active presence in Boston, Massachusetts. Supported by wide range of tailored marketing, data and service solutions, Stickball has 10,500 sellers and 300 brands and serves 3 million customers across the region.",
+    "storyText2": "Stickball has more than 1 Million products to offer, growing at a very fast pace. Stickball offers a diverse assortment in categories ranging from consumer electronics to fashion, home & living, beauty, and more.",
     "learnMore": "Learn More",
     "downloadBrochure": "Download Brochure",
     "ourCommunity": "Our Community",

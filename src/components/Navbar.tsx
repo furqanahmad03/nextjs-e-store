@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/sheet";
 import { useCart } from "@/contexts/CartContext";
 import LanguageSelector from "@/components/LanguageSelector";
+import Image from "next/image";
 
 function NavbarContent() {
   const { data: session, status } = useSession();
@@ -142,6 +143,25 @@ function NavbarContent() {
     setIsMobileMenuOpen(false);
   };
 
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/products/categories');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success) {
+            setCategories(data.categories);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
   return (
     <nav className="bg-white border-b border-gray-200 shadow-sm">
       <div className="max-w-allowed mx-auto">
@@ -166,8 +186,10 @@ function NavbarContent() {
                 <SheetHeader>
                   <SheetTitle className="text-left">
                     <span className="text-2xl font-bold bg-gradient-to-r from-red-500 to-red-700 bg-clip-text text-transparent">
-                      Eco-Site
+                      {/* Eco-Site */}
+                      <Image src="/stickball.gif" alt="Eco-Site" width={120} height={100} />
                     </span>
+
                   </SheetTitle>
                 </SheetHeader>
 
@@ -234,6 +256,42 @@ function NavbarContent() {
                     >
                       {t("about")}
                     </Link>
+
+                    <Link
+                      href={`/${currentLang}/products`}
+                      onClick={closeMobileMenu}
+                      className={`flex items-center px-4 py-3 rounded-lg transition-colors ${
+                        isActive("/products")
+                          ? "bg-gray-100 text-gray-900"
+                          : "text-gray-600 hover:bg-gray-50"
+                      }`}
+                    >
+                      {t("products")}
+                    </Link>
+
+                    {/* Categories Section */}
+                    <div className="pt-2">
+                      <div className="px-4 py-2 border-b border-t border-gray-200 text-base font-medium text-gray-500 uppercase tracking-wider">
+                        {t("categories")}
+                      </div>
+                      <div className="space-y-1">
+                        {categories.map((category) => (
+                          <Link
+                            key={category.id}
+                            href={`/${currentLang}/products?categoryId=${category.id}`}
+                            onClick={closeMobileMenu}
+                            className={`flex items-center px-4 py-2 rounded-lg transition-colors text-sm ${
+                              searchParams.get('categoryId') === category.id.toString()
+                                ? "bg-gray-100 text-gray-900"
+                                : "text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            {category.name.charAt(0).toUpperCase() + category.name.slice(1).toLowerCase()}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                    
                   </div>
                 </div>
               </SheetContent>
@@ -242,7 +300,7 @@ function NavbarContent() {
             {/* Logo */}
             <Link href={`/${currentLang}`} className="flex items-center">
               <span className="text-2xl font-bold bg-gradient-to-r from-red-500 to-red-700 bg-clip-text text-transparent">
-                Eco-Site
+                <Image src="/stickball.gif" alt="Eco-Site" width={100} height={100} />
               </span>
             </Link>
 

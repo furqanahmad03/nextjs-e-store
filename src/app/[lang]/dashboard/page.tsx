@@ -43,30 +43,12 @@ import {
   Truck,
   RefreshCw,
   CheckCircle,
-  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { Product, Category } from "@/types";
 
-interface Product {
-  id: number;
-  name: string;
-  description: string;
-  price: string;
-  image: string;
-  isActive: boolean;
-  categoryId: number;
-  language: string;
-  lan_reference_id: string;
-  createdAt: string;
-  updatedAt: string;
-  // Optional fields for display purposes
-  category?: string; // Will be fetched from categories API
-  brand?: string; // Default value
-  rating?: number; // Default value
-  stock?: number; // Mapped from isActive
-  isSale?: boolean; // Default value
-}
+
 
 interface Order {
   id: string;
@@ -103,6 +85,8 @@ interface Order {
   receivedAt?: string;
 }
 
+
+
 const DashboardPage = () => {
   const t = useTranslations("dashboard");
 
@@ -110,6 +94,7 @@ const DashboardPage = () => {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
+
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -130,6 +115,7 @@ const DashboardPage = () => {
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isUpdatingProduct, setIsUpdatingProduct] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -278,10 +264,8 @@ const DashboardPage = () => {
 
   // Function to get category name from category ID
   const getCategoryName = (categoryId: number) => {
-    const category = categories.find((cat: any) => cat.id === categoryId);
-    return category && typeof category === 'object' && 'name' in category 
-      ? category.name 
-      : `Category ${categoryId}`;
+    const category = categories.find((cat: Category) => cat.id === categoryId);
+    return category ? category.name : `Category ${categoryId}`;
   };
 
   // Filter and paginate products
@@ -781,10 +765,7 @@ const DashboardPage = () => {
 
 
 
-  // Categories will be fetched from Items.json via API
-  const [categories, setCategories] = useState<
-    Array<string | { id: number; name: string }>
-  >([]);
+
 
   const getOrderSummary = () => {
     const totalOrders = orders.length;
@@ -997,23 +978,13 @@ const DashboardPage = () => {
                         />
                       </SelectTrigger>
                       <SelectContent>
-                        {categories.map((category, index) => {
-                          const categoryValue =
-                            typeof category === "string"
-                              ? category
-                              : category.id.toString();
-                          const categoryLabel =
-                            typeof category === "string"
-                              ? category
-                              : category.name.length > 20 
-                                ? `${category.name.substring(0, 20)}...` 
-                                : category.name;
-                          return (
-                            <SelectItem key={index} value={categoryValue}>
-                              {categoryLabel}
-                            </SelectItem>
-                          );
-                        })}
+                        {categories.map((category, index) => (
+                          <SelectItem key={index} value={category.id.toString()}>
+                            {category.name.length > 20 
+                              ? `${category.name.substring(0, 20)}...` 
+                              : category.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1200,23 +1171,13 @@ const DashboardPage = () => {
                           <SelectItem value="all">
                             {t("products.allCategories")}
                           </SelectItem>
-                          {categories.map((category, index) => {
-                            const categoryValue =
-                              typeof category === "string"
-                                ? category
-                                : category.id.toString();
-                            const categoryLabel =
-                              typeof category === "string"
-                                ? category
-                                : category.name.length > 20 
-                                  ? `${category.name.substring(0, 20)}...` 
-                                  : category.name;
-                            return (
-                              <SelectItem key={index} value={categoryValue}>
-                                {categoryLabel}
-                              </SelectItem>
-                            );
-                          })}
+                          {categories.map((category, index) => (
+                            <SelectItem key={index} value={category.id.toString()}>
+                              {category.name.length > 20 
+                                ? `${category.name.substring(0, 20)}...` 
+                                : category.name}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <Select
@@ -2095,19 +2056,7 @@ const DashboardPage = () => {
                             {product.price.toFixed(2)}{" "}
                             {t("orderDetails.fields.each")}
                           </p>
-                          {actualProduct && (
-                            <div className="text-xs text-gray-500 mt-1">
-                              <span>
-                                {t("orderDetails.fields.brand")}:{" "}
-                                {actualProduct.brand}
-                              </span>
-                              <span className="mx-2">•</span>
-                              <span>
-                                {t("orderDetails.fields.category")}:{" "}
-                                {actualProduct.category}
-                              </span>
-                            </div>
-                          )}
+
                         </div>
                         <div className="text-right">
                           <p className="font-semibold text-gray-900">

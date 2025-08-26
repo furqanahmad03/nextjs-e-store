@@ -27,22 +27,9 @@ import { toast } from "sonner"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { usePathname } from "next/navigation"
+import { Product } from "@/types"
 
-interface Product {
-  id: number
-  name: string
-  description: string
-  price: number
-  category: string
-  subcategory: string
-  image: string
-  images: string[]
-  date_added: string
-  brand: string
-  rating: number
-  stock: number
-  isSale: boolean
-}
+
 
 interface Order {
   id: string
@@ -601,40 +588,40 @@ export default function OrdersPage() {
                           <div>
                             <h4 className="font-medium text-gray-900 mb-3">{t('orderDetails.orderItems')}</h4>
                             <div className="space-y-3">
-                              {order.products.map((item) => (
-                                <div key={item.productId} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                  <div className="relative w-16 h-16 bg-white rounded-md overflow-hidden border border-gray-200 flex-shrink-0">
-                                    {getProductImage(item.productId) ? (
-                                      <img
-                                        src={getProductImage(item.productId)}
-                                        alt={item.name}
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                          e.currentTarget.style.display = 'none'
-                                          e.currentTarget.nextElementSibling.style.display = 'flex'
-                                        }}
-                                      />
-                                    ) : null}
-                                    <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center" style={{ display: getProductImage(item.productId) ? 'none' : 'flex' }}>
-                                      <div className="text-center text-gray-500">
-                                        <div className="w-6 h-6 mx-auto">
-                                          <svg fill="currentColor" viewBox="0 0 20 20">
-                                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                                          </svg>
+                              {order.products.map((item) => {
+                                const product = products.find(p => p.id === item.productId);
+                                return (
+                                  <div key={item.productId} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                    <div className="relative w-16 h-16 bg-white rounded-md overflow-hidden border border-gray-200 flex-shrink-0">
+                                      {product?.image ? (
+                                        <img
+                                          src={product.image}
+                                          alt={item.name}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                                          <div className="text-center text-gray-500">
+                                            <div className="w-6 h-6 mx-auto">
+                                              <svg fill="currentColor" viewBox="0 0 20 20">
+                                                <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                              </svg>
+                                            </div>
+                                          </div>
                                         </div>
-                                      </div>
+                                      )}
+                                    </div>
+                                    <div className="flex-1">
+                                      <p className="font-medium text-gray-900">{item.name}</p>
+                                      <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                                      <p className="text-sm text-gray-600">Price: ${item.price.toFixed(2)} each</p>
+                                    </div>
+                                    <div className="text-right">
+                                      <p className="font-semibold text-gray-900">${(item.price * item.quantity).toFixed(2)}</p>
                                     </div>
                                   </div>
-                                  <div className="flex-1">
-                                    <p className="font-medium text-gray-900">{item.name}</p>
-                                    <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
-                                    <p className="text-sm text-gray-600">Price: ${item.price.toFixed(2)} each</p>
-                                  </div>
-                                  <div className="text-right">
-                                    <p className="font-semibold text-gray-900">${(item.price * item.quantity).toFixed(2)}</p>
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
 

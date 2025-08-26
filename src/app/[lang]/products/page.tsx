@@ -21,7 +21,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import { Product } from "@/types/Product"
+import { Product, Category } from "@/types"
 import HeroSection from "@/components/HeroSection"
 import Link from "next/link"
 import { useEffect, Suspense } from "react"
@@ -56,7 +56,7 @@ function ProductsPageContent() {
           const response = await fetch('/api/products/categories')
           const data = await response.json()
           if (data.success && data.categories) {
-            const category = data.categories.find((cat: any) => cat.id === parseInt(categoryId))
+            const category = data.categories.find((cat: Category) => cat.id === parseInt(categoryId))
             if (category) {
               setCategoryName(category.name)
             }
@@ -100,7 +100,7 @@ function ProductsPageContent() {
 
   // Filter and sort products
   const filteredProducts = React.useMemo(() => {
-    let filtered = [...products]
+    const filtered = [...products]
 
     // Apply sorting
     switch (sort) {

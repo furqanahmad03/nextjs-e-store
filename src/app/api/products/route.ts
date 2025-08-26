@@ -5,7 +5,7 @@ import { writeFile } from 'fs/promises';
 import { join } from 'path';
 
 // Use products from Items.json and make it mutable for operations
-let products: Product[] = itemsData.products as Product[];
+const products: Product[] = itemsData.products as Product[];
 
 // Helper function to save products to Items.json file
 const saveProductsToFile = async () => {

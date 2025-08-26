@@ -4,7 +4,7 @@ import React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { usePathname } from "next/navigation"
-import { Product } from "@/types/Product"
+import { Product, Category } from "@/types"
 import { Button } from "@/components/ui/button"
 import { ShoppingCart } from "lucide-react"
 import { useCart } from "@/contexts/CartContext"
@@ -32,7 +32,7 @@ export default function ProductCard({ product }: Props) {
         const response = await fetch('/api/products/categories')
         const data = await response.json()
         if (data.success && data.categories) {
-          const category = data.categories.find((cat: any) => cat.id === product.categoryId)
+          const category = data.categories.find((cat: Category) => cat.id === product.categoryId)
           if (category) {
             setCategoryName(category.name)
           }

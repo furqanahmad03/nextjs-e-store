@@ -47,46 +47,14 @@ function NavbarContent() {
   const [categories, setCategories] = useState<
     Array<{ id: number; name: string }>
   >([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations("navigation");
-  const sidebarT = useTranslations("sidebar");
 
   // Extract current language from pathname
   const currentLang = pathname.split("/")[1] || "en";
-
-  // Fetch categories from API
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch("/api/products/categories");
-        if (response.ok && isMounted) {
-          const data = await response.json();
-          if (data.success && isMounted) {
-            setCategories(data.categories || []);
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      } finally {
-        if (isMounted) {
-          setIsLoadingCategories(false);
-        }
-      }
-    };
-
-    fetchCategories();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Debounced search using useRef
+  
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const debouncedSearch = (query: string) => {
@@ -173,19 +141,6 @@ function NavbarContent() {
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false);
   };
-
-  // Generate category links dynamically from API using useMemo
-  const categoryLinks = useMemo(() => {
-    if (isLoadingCategories || categories.length === 0) {
-      return [];
-    }
-    return categories.map((category) => ({
-      title: category.name,
-      href: `/${currentLang}/products?category=${encodeURIComponent(
-        category.name
-      )}`,
-    }));
-  }, [categories, isLoadingCategories, currentLang]);
 
   return (
     <nav className="bg-white border-b border-gray-200 shadow-sm">
@@ -280,44 +235,6 @@ function NavbarContent() {
                       {t("about")}
                     </Link>
                   </div>
-
-                  {/* Mobile Categories Section */}
-                  <div className="border-t pt-6">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-4">
-                      {sidebarT("categories")}
-                    </h3>
-
-                    <div className="space-y-1">
-                      {isLoadingCategories ? (
-                        // Loading skeleton
-                        Array.from({ length: 6 }).map((_, index) => (
-                          <div
-                            key={index}
-                            className="px-4 py-3 rounded-lg bg-gray-100 animate-pulse"
-                          >
-                            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                          </div>
-                        ))
-                      ) : categoryLinks.length > 0 ? (
-                        // Dynamic Categories from API
-                        categoryLinks.map((category) => (
-                          <Link
-                            key={category.title}
-                            href={category.href}
-                            onClick={closeMobileMenu}
-                            className="flex items-center px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                          >
-                            {category.title}
-                          </Link>
-                        ))
-                      ) : (
-                        // No categories available
-                        <div className="px-4 py-3 text-gray-500 text-sm">
-                          No categories available
-                        </div>
-                      )}
-                    </div>
-                  </div>
                 </div>
               </SheetContent>
             </Sheet>
@@ -358,72 +275,6 @@ function NavbarContent() {
                 {t("about")}
                 {isActive("/about") && <div className="nav-link-dot"></div>}
               </Link>
-
-              {/* Desktop Categories Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className={`nav-link ${
-                      pathname.startsWith("/products")
-                        ? "nav-link-active"
-                        : "nav-link-inactive"
-                    }`}
-                  >
-                    {sidebarT("categories")}
-                    {pathname.startsWith("/products") && (
-                      <div className="nav-link-dot"></div>
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  className="w-80 p-2 max-h-96 overflow-y-auto"
-                >
-                  <DropdownMenuLabel className="p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg mb-2">
-                    <div className="flex items-center space-x-3">
-                      <Package className="h-5 w-5 text-gray-600" />
-                      <span className="text-sm font-semibold text-gray-900">
-                        {sidebarT("categories")}
-                      </span>
-                    </div>
-                  </DropdownMenuLabel>
-                  <div className="grid grid-cols-1 gap-1">
-                    {isLoadingCategories ? (
-                      // Loading skeleton
-                      Array.from({ length: 8 }).map((_, index) => (
-                        <div
-                          key={index}
-                          className="p-3 rounded-lg bg-gray-100 animate-pulse"
-                        >
-                          <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                        </div>
-                      ))
-                    ) : categoryLinks.length > 0 ? (
-                      // Dynamic Categories from API
-                      categoryLinks.map((category) => (
-                        <DropdownMenuItem key={category.title} asChild>
-                          <Link
-                            href={category.href}
-                            className="flex items-center p-3 rounded-lg hover:bg-gray-50 transition-colors text-left"
-                          >
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-gray-900">
-                                {category.title}
-                              </p>
-                            </div>
-                          </Link>
-                        </DropdownMenuItem>
-                      ))
-                    ) : (
-                      // No categories available
-                      <div className="p-3 text-gray-500 text-sm text-center">
-                        No categories available
-                      </div>
-                    )}
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
             </div>
           </div>
 

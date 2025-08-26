@@ -41,13 +41,15 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 
-import { Product } from "@/types/Product"
+import { Product, Category } from "@/types"
 import ProductCard from "@/components/ProductCard"
 import { useCart } from "@/contexts/CartContext"
 import { toast } from "sonner"
 import ProductDetailSkeleton from "@/components/skeletons/ProductDetailSkeleton"
 import { useTranslations } from "next-intl"
 import { usePathname } from "next/navigation"
+
+
 
 // Extended product interface for detail page
 interface ProductDetail extends Product {
@@ -111,7 +113,7 @@ export default function ProductDetailPage() {
           const response = await fetch('/api/products/categories')
           const data = await response.json()
           if (data.success && data.categories) {
-            const category = data.categories.find((cat: any) => cat.id === product.categoryId)
+            const category = data.categories.find((cat: Category) => cat.id === product.categoryId)
             if (category) {
               setCategoryName(category.name)
             }

@@ -22,6 +22,8 @@ export default function ProductCard({ product }: Props) {
   const currentLang = pathname.split('/')[1] || 'en'
   const [categoryName, setCategoryName] = React.useState<string>('')
   const [isAddingToCart, setIsAddingToCart] = React.useState(false)
+  const [imageLoaded, setImageLoaded] = React.useState(false)
+  const [imageError, setImageError] = React.useState(false)
 
   // Fetch category name
   React.useEffect(() => {
@@ -43,10 +45,38 @@ export default function ProductCard({ product }: Props) {
     fetchCategoryName()
   }, [product.categoryId])
 
+  // Reset image states when product changes
+  React.useEffect(() => {
+    setImageLoaded(false)
+    setImageError(false)
+  }, [product.id, product.image])
+
   // Truncate category name to 10 characters
   const displayCategoryName = categoryName 
     ? (categoryName.length > 15 ? `${categoryName.substring(0, 15)}...` : categoryName)
     : `Category ${product.categoryId}`
+
+  // Helper function to ensure consistent image paths
+  const getImagePath = (imagePath: string) => {
+    if (!imagePath) return "/productImages/default.jpg";
+    
+    // If the path already starts with /productImages/, return as is
+    if (imagePath.startsWith("/productImages/")) {
+      return imagePath;
+    }
+    
+    // If it's just a filename, add the /productImages/ prefix
+    if (!imagePath.includes("/")) {
+      return `/productImages/${imagePath}`;
+    }
+    
+    // If it's a relative path without /productImages/, add it
+    if (imagePath.startsWith("/") && !imagePath.startsWith("/productImages/")) {
+      return `/productImages${imagePath}`;
+    }
+    
+    return imagePath;
+  };
 
   const handleAddToCart = async () => {
     if (!product.isActive) return
@@ -64,16 +94,39 @@ export default function ProductCard({ product }: Props) {
   return (
     <div className="group relative bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
       <div className="aspect-square bg-gray-200 relative overflow-hidden">
-        <div className="w-full h-full flex items-center justify-center bg-gray-200">
-          <div className="text-gray-400 text-center">
-            <div className="w-16 h-16 mx-auto mb-2">
-              <svg fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-              </svg>
+        <img
+          src={getImagePath(product.image)}
+          alt={product.name}
+          className={`w-full h-full object-cover transition-all duration-300 group-hover:scale-105 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+          onLoad={() => setImageLoaded(true)}
+          onError={() => setImageError(true)}
+        />
+        
+        {/* Loading state */}
+        {!imageLoaded && !imageError && (
+          <div className="w-full h-full flex items-center justify-center bg-gray-200">
+            <div className="text-gray-400 text-center">
+              <div className="w-8 h-8 mx-auto mb-2 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600"></div>
+              <p className="text-xs">Loading...</p>
             </div>
-            <p className="text-xs">Product Image</p>
           </div>
-        </div>
+        )}
+        
+        {/* Fallback placeholder image */}
+        {imageError && (
+          <div className="w-full h-full flex items-center justify-center bg-gray-200">
+            <div className="text-gray-400 text-center">
+              <div className="w-16 h-16 mx-auto mb-2">
+                <svg fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <p className="text-xs">Image Unavailable</p>
+            </div>
+          </div>
+        )}
         
         {product.isActive && (
           <div className="absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded">

@@ -731,6 +731,8 @@
     "inStock": "En Stock",
     "onlyLeft": "Solo quedan {count}",
     "outOfStock": "Sin Stock",
+    "active": "Activo",
+    "inactive": "Inactivo",
     "sale": "OFERTA",
     "off": "DESCUENTO",
     "save": "Ahorrar",
@@ -742,13 +744,17 @@
       "brand": "Marca",
       "category": "Categoría",
       "subcategory": "Subcategoría",
+      "language": "Idioma",
       "material": "Material",
       "color": "Color",
       "size": "Tamaño",
       "weight": "Peso",
       "dimensions": "Dimensiones",
       "warranty": "Garantía",
-      "countryOfOrigin": "País de Origen"
+      "countryOfOrigin": "País de Origen",
+      "status": "Estado",
+      "created": "Creado",
+      "updated": "Actualizado"
     },
     "specificationValues": {
       "premiumQuality": "Calidad Premium",

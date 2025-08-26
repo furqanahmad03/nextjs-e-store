@@ -1043,7 +1043,10 @@
       "weight": "Weight",
       "dimensions": "Dimensions",
       "warranty": "Warranty",
-      "countryOfOrigin": "Country of Origin"
+      "countryOfOrigin": "Country of Origin",
+      "status": "Status",
+      "created": "Created",
+      "updated": "Updated"
     },
     "specificationValues": {
       "premiumQuality": "Premium Quality",

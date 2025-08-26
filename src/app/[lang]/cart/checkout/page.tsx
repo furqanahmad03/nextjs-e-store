@@ -21,6 +21,7 @@ import { toast } from "sonner"
 
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter } from "next/navigation"
+import Image from "next/image"
 
 interface CheckoutForm {
   // Shipping Information
@@ -769,15 +770,12 @@ export default function CheckoutPage() {
                       <div key={item.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
                                                 {/* Product Image */}
                         <div className="relative w-12 h-12 bg-white rounded-md overflow-hidden border border-gray-200 flex-shrink-0">
-                          <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                            <div className="text-center text-gray-500">
-                              <div className="w-4 h-4 mx-auto">
-                                <svg fill="currentColor" viewBox="0 0 20 20">
-                                  <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                                </svg>
-                              </div>
-                            </div>
-                          </div>
+                          <Image
+                            src={item.image}
+                            alt={item.name}
+                            fill
+                            className="object-cover"
+                          />
                         </div>
 
                         {/* Product Details */}

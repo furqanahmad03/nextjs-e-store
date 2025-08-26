@@ -64,11 +64,6 @@ export interface WishlistItem {
   image: string
   images: string[]
   category: string
-  subcategory: string
-  brand: string
-  rating: number
-  stock: number
-  isSale: boolean
   dateAdded: string
   description?: string
 }

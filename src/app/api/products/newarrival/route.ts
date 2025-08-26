@@ -6,6 +6,7 @@ export async function GET() {
   try {
     // Sort products by createdAt (newest first) and get first 4
     const newArrivalProducts = itemsData.products
+      .filter(product => product.isActive)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 4)
       .map(product => ({

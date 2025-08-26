@@ -63,9 +63,6 @@ interface ProductDetail extends Product {
     helpful: number
   }[]
   relatedProducts: number[]
-  warranty: string
-  returnPolicy: string
-  shippingInfo: string
 }
 
 export default function ProductDetailPage() {
@@ -78,6 +75,19 @@ export default function ProductDetailPage() {
   
   const currentLang = pathname.split('/')[1] || 'en'
   
+  // Helper function to ensure consistent image paths
+  const getImagePath = (imagePath: string) => {
+    if (!imagePath) return "/productImages/default.jpg";
+    
+    // If it's already a full path starting with /, return as is
+    if (imagePath.startsWith("/")) {
+      return imagePath;
+    }
+    
+    // Otherwise, add the /productImages/ prefix
+    return `/productImages/${imagePath}`;
+  };
+  
   const [product, setProduct] = useState<ProductDetail | null>(null)
   const [selectedImage, setSelectedImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
@@ -87,6 +97,7 @@ export default function ProductDetailPage() {
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [categoryName, setCategoryName] = useState<string>('')
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
+
 
   useEffect(() => {
     document.title = `${product?.name} | Eco-Site`;
@@ -132,52 +143,17 @@ export default function ProductDetailPage() {
               specifications: {
                 [t('specificationLabels.category')]: `Category ${data.product.categoryId}`,
                 [t('specificationLabels.language')]: data.product.language,
-                [t('specificationLabels.material')]: t('specificationValues.premiumQuality'),
-                [t('specificationLabels.color')]: t('specificationValues.multipleOptions'),
-                [t('specificationLabels.size')]: t('specificationValues.standard'),
-                [t('specificationLabels.weight')]: t('specificationValues.weightValue'),
-                [t('specificationLabels.dimensions')]: t('specificationValues.dimensionsValue'),
-                [t('specificationLabels.warranty')]: t('specificationValues.warrantyValue'),
-                [t('specificationLabels.countryOfOrigin')]: t('specificationValues.unitedStates')
+                [t('specificationLabels.status')]: data.product.isActive ? 'Active' : 'Inactive',
+                [t('specificationLabels.created')]: new Date(data.product.createdAt).toLocaleDateString(),
+                [t('specificationLabels.updated')]: new Date(data.product.updatedAt).toLocaleDateString()
               },
               features: [
-                t('features.highQualityMaterials'),
-                t('features.durableConstruction'),
-                t('features.comfortableDesign'),
-                t('features.easyToMaintain'),
-                t('features.versatileUsage'),
-                t('features.modernStyling')
+                'Quality Product',
+                'Reliable Performance',
+                'Customer Satisfaction'
               ],
-              reviews: [
-                {
-                  id: 1,
-                  user: t('reviews.review1.user'),
-                  rating: 5,
-                  date: "2024-01-15",
-                  comment: t('reviews.review1.comment'),
-                  helpful: 12
-                },
-                {
-                  id: 2,
-                  user: t('reviews.review2.user'),
-                  rating: 4,
-                  date: "2024-01-10",
-                  comment: t('reviews.review2.comment'),
-                  helpful: 8
-                },
-                {
-                  id: 3,
-                  user: t('reviews.review3.user'),
-                  rating: 5,
-                  date: "2024-01-05",
-                  comment: t('reviews.review3.comment'),
-                  helpful: 15
-                }
-              ],
-              relatedProducts: [2, 3, 4, 5],
-              warranty: t('warrantyInfo'),
-              returnPolicy: t('returnPolicyInfo'),
-              shippingInfo: t('shippingInfo')
+              reviews: [],
+              relatedProducts: []
             }
             
             setProduct(extendedProduct)
@@ -222,6 +198,8 @@ export default function ProductDetailPage() {
     }
   }, [product])
 
+
+
   const handleQuantityChange = (newQuantity: number) => {
     if (newQuantity >= 1) {
       setQuantity(newQuantity)
@@ -258,11 +236,6 @@ export default function ProductDetailPage() {
           image: product.image,
           images: [product.image],
           category: categoryName || `Category ${product.categoryId}`,
-          subcategory: product.language,
-          brand: "Brand", // Default brand since not available in Items.json
-          rating: 4.5, // Default rating since not available in Items.json
-          stock: product.isActive ? 10 : 0, // Map isActive to stock
-          isSale: false, // Default since not available in Items.json
           description: product.description
         })
         toast.success(t('toast.addedToWishlist'))
@@ -365,16 +338,31 @@ export default function ProductDetailPage() {
           <div className="space-y-4">
             {/* Main Image */}
             <div className="relative aspect-square bg-white rounded-lg overflow-hidden border border-gray-200">
-              <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                <div className="text-center text-gray-500">
-                  <div className="w-32 h-32 mx-auto mb-4">
-                    <svg fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                    </svg>
+              {/* Product Images */}
+              {product.images[selectedImage] ? (
+                <img
+                  src={getImagePath(product.images[selectedImage])}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : product.image ? (
+                <img
+                  src={getImagePath(product.image)}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                  <div className="text-center text-gray-500">
+                    <div className="w-32 h-32 mx-auto mb-4">
+                      <svg fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <p className="text-lg">Product Image</p>
                   </div>
-                  <p className="text-lg">Product Image</p>
                 </div>
-              </div>
+              )}
               
               {/* Navigation Arrows */}
               {product.images.length > 1 && (
@@ -413,15 +401,11 @@ export default function ProductDetailPage() {
                       selectedImage === index ? 'border-red-500' : 'border-gray-200'
                     }`}
                   >
-                    <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                      <div className="text-center text-gray-500">
-                        <div className="w-8 h-8 mx-auto">
-                          <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                      </div>
-                    </div>
+                    <img
+                      src={getImagePath(image)}
+                      alt={`${product.name} - Image ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>
@@ -435,22 +419,24 @@ export default function ProductDetailPage() {
               <h1 className="text-3xl font-bold text-gray-900 mb-2">{product.name}</h1>
               <p className="text-gray-600 mb-4">{categoryName || `Category ${product.categoryId}`}</p>
               
-              {/* Rating */}
-              <div className="flex items-center gap-2 mb-4">
-                <div className="flex items-center">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`w-4 h-4 ${
-                        i < Math.floor(averageRating) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
-                      }`}
-                    />
-                  ))}
+              {/* Rating - Only show if there are reviews */}
+              {product.reviews.length > 0 && (
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="flex items-center">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-4 h-4 ${
+                          i < Math.floor(product.reviews.reduce((sum, review) => sum + review.rating, 0) / product.reviews.length) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-sm text-gray-600">
+                    {(product.reviews.reduce((sum, review) => sum + review.rating, 0) / product.reviews.length).toFixed(1)} ({product.reviews.length} {product.reviews.length === 1 ? t('reviewsCountOne') : t('reviewsCount')})
+                  </span>
                 </div>
-                <span className="text-sm text-gray-600">
-                  {averageRating.toFixed(1)} ({product.reviews.length} {product.reviews.length === 1 ? t('reviewsCountOne') : t('reviewsCount')})
-                </span>
-              </div>
+              )}
             </div>
 
             {/* Price */}
@@ -636,35 +622,45 @@ export default function ProductDetailPage() {
                   <Button variant="outline">{t('writeReview')}</Button>
                 </div>
 
-                <div className="space-y-6">
-                  {product.reviews.map((review) => (
-                    <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-900">{review.user}</span>
-                          <div className="flex items-center">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                className={`w-4 h-4 ${
-                                  i < review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
-                                }`}
-                              />
-                            ))}
+                {product.reviews.length > 0 ? (
+                  <div className="space-y-6">
+                    {product.reviews.map((review) => (
+                      <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-gray-900">{review.user}</span>
+                            <div className="flex items-center">
+                              {[...Array(5)].map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`w-4 h-4 ${
+                                    i < review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
+                                  }`}
+                                />
+                              ))}
+                            </div>
                           </div>
+                          <span className="text-sm text-gray-500">{review.date}</span>
                         </div>
-                        <span className="text-sm text-gray-500">{review.date}</span>
+                        <p className="text-gray-600 mb-2">{review.comment}</p>
+                        <div className="flex items-center gap-4 text-sm text-gray-500">
+                          <button className="flex items-center gap-1 hover:text-gray-700">
+                            <MessageCircle className="w-4 h-4" />
+                            {t('helpful')} ({review.helpful})
+                          </button>
+                        </div>
                       </div>
-                      <p className="text-gray-600 mb-2">{review.comment}</p>
-                      <div className="flex items-center gap-4 text-sm text-gray-500">
-                        <button className="flex items-center gap-1 hover:text-gray-700">
-                          <MessageCircle className="w-4 h-4" />
-                          {t('helpful')} ({review.helpful})
-                        </button>
-                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <MessageCircle className="w-8 h-8 text-gray-400" />
                     </div>
-                  ))}
-                </div>
+                    <p className="text-gray-500 mb-4">No reviews yet. Be the first to review this product!</p>
+                    <Button variant="outline">Write a Review</Button>
+                  </div>
+                )}
               </div>
             </TabsContent>
 
@@ -676,7 +672,7 @@ export default function ProductDetailPage() {
                       <Truck className="w-5 h-5" />
                       {t('shippingInformation')}
                     </h4>
-                    <p className="text-gray-600">{product.shippingInfo}</p>
+                    <p className="text-gray-600">Free standard shipping on all orders. Delivery within 3-5 business days.</p>
                   </div>
                   
                   <div>
@@ -684,7 +680,7 @@ export default function ProductDetailPage() {
                       <RotateCcw className="w-5 h-5" />
                       {t('returnPolicy')}
                     </h4>
-                    <p className="text-gray-600">{product.returnPolicy}</p>
+                    <p className="text-gray-600">30-day return policy. Return unused items in original packaging for full refund.</p>
                   </div>
                   
                   <div>
@@ -692,7 +688,7 @@ export default function ProductDetailPage() {
                       <Shield className="w-5 h-5" />
                       {t('warranty')}
                     </h4>
-                    <p className="text-gray-600">{product.warranty}</p>
+                    <p className="text-gray-600">1-year manufacturer warranty on all products. Extended warranty options available.</p>
                   </div>
                 </div>
               </div>

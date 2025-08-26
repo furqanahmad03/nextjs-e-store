@@ -140,6 +140,42 @@ const DashboardPage = () => {
     isActive: true,
   });
 
+  // Reset form function
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      description: "",
+      price: "",
+      categoryId: 1,
+      language: "",
+      isActive: true,
+    });
+    setSelectedImages([]);
+    setImagePreviews([]);
+  };
+
+  // Helper function to ensure consistent image paths
+  const getImagePath = (imagePath: string) => {
+    if (!imagePath) return "/productImages/default.jpg";
+    
+    // If the path already starts with /productImages/, return as is
+    if (imagePath.startsWith("/productImages/")) {
+      return imagePath;
+    }
+    
+    // If it's just a filename, add the /productImages/ prefix
+    if (!imagePath.includes("/")) {
+      return `/productImages/${imagePath}`;
+    }
+    
+    // If it's a relative path without /productImages/, add it
+    if (imagePath.startsWith("/") && !imagePath.startsWith("/productImages/")) {
+      return `/productImages${imagePath}`;
+    }
+    
+    return imagePath;
+  };
+
   // Load products from API
   useEffect(() => {
     const fetchProducts = async () => {
@@ -433,7 +469,12 @@ const DashboardPage = () => {
       language: product.language,
       isActive: product.isActive,
     });
-    setImagePreviews([product.image]);
+    
+    // Set image previews for the product being edited
+    if (product.image) {
+      setImagePreviews([getImagePath(product.image)]);
+    }
+    
     setIsEditDialogOpen(true);
   };
 
@@ -449,8 +490,12 @@ const DashboardPage = () => {
         const uploadedImagePaths = await uploadImages();
         if (uploadedImagePaths.length > 0) {
           finalImagePath = uploadedImagePaths[0];
+          console.log("New image uploaded:", finalImagePath);
         }
       }
+      
+      console.log("Final image path:", finalImagePath);
+      console.log("Original product image:", editingProduct.image);
 
       const updateData = {
         id: editingProduct.id,
@@ -475,13 +520,30 @@ const DashboardPage = () => {
 
       if (response.ok) {
         const result = await response.json();
+        console.log("API response:", result);
         if (result.success) {
-          // Update local state
+          // Update local state with the new product data
+          const updatedProduct = result.product;
+          console.log("Updated product:", updatedProduct);
+          console.log("Updated product image:", updatedProduct.image);
+          
           setProducts(
             products.map((p) =>
-              p.id === editingProduct.id ? result.product : p
+              p.id === editingProduct.id ? updatedProduct : p
             )
           );
+          
+          // Update filtered products as well
+          setFilteredProducts(
+            filteredProducts.map((p) =>
+              p.id === editingProduct.id ? updatedProduct : p
+            )
+          );
+          
+          // Clear image-related states
+          setSelectedImages([]);
+          setImagePreviews([]);
+          
           resetForm();
           setIsEditDialogOpen(false);
           setEditingProduct(null);
@@ -717,19 +779,7 @@ const DashboardPage = () => {
 
   // Note: Admin cannot return orders - this functionality has been removed
 
-  const resetForm = () => {
-    setFormData({
-      name: "",
-      description: "",
-      price: "",
-      categoryId: 1, // Default category ID
-      language: "",
-      isActive: true,
-    });
-    setSelectedImages([]);
-    setImagePreviews([]);
-    setEditingProduct(null);
-  };
+
 
   // Categories will be fetched from Items.json via API
   const [categories, setCategories] = useState<
@@ -955,7 +1005,9 @@ const DashboardPage = () => {
                           const categoryLabel =
                             typeof category === "string"
                               ? category
-                              : category.name;
+                              : category.name.length > 20 
+                                ? `${category.name.substring(0, 20)}...` 
+                                : category.name;
                           return (
                             <SelectItem key={index} value={categoryValue}>
                               {categoryLabel}
@@ -1156,7 +1208,9 @@ const DashboardPage = () => {
                             const categoryLabel =
                               typeof category === "string"
                                 ? category
-                                : category.name;
+                                : category.name.length > 20 
+                                  ? `${category.name.substring(0, 20)}...` 
+                                  : category.name;
                             return (
                               <SelectItem key={index} value={categoryValue}>
                                 {categoryLabel}
@@ -1240,20 +1294,24 @@ const DashboardPage = () => {
                           ) : (
                             currentProducts.map((product) => (
                               <div
-                                key={product.id}
+                                key={`${product.id}-${product.image}-${product.updatedAt}`}
                                 className="grid grid-cols-6 gap-4 p-4 items-center"
                               >
                                 <div>
                                   <img
-                                    src={product.image}
+                                    src={getImagePath(product.image)}
                                     alt={product.name}
                                     className="w-12 h-12 object-cover rounded border"
                                     onError={(e) => {
+                                      console.log("Image failed to load:", product.image, "Processed path:", getImagePath(product.image));
                                       e.currentTarget.style.display = "none";
                                       const nextElement = e.currentTarget
                                         .nextElementSibling as HTMLElement;
                                       if (nextElement)
                                         nextElement.style.display = "flex";
+                                    }}
+                                    onLoad={() => {
+                                      console.log("Image loaded successfully:", product.image, "Processed path:", getImagePath(product.image));
                                     }}
                                   />
                                   <div
@@ -1795,7 +1853,9 @@ const DashboardPage = () => {
                       const categoryValue =
                         typeof category === "string" ? category : category.id.toString();
                       const categoryLabel =
-                        typeof category === "string" ? category : category.name;
+                        typeof category === "string" ? category : category.name.length > 20 
+                          ? `${category.name.substring(0, 20)}...` 
+                          : category.name;
                       return (
                         <SelectItem key={index} value={categoryValue}>
                           {categoryLabel}

@@ -9,11 +9,46 @@ import { usePathname } from "next/navigation"
 export default function NewArrival() {
   const [newArrivalProducts, setNewArrivalProducts] = React.useState<Product[]>([])
   const [loading, setLoading] = React.useState(true)
+  const [imageStates, setImageStates] = React.useState<{[key: number]: {loaded: boolean, error: boolean}}>({})
   const t = useTranslations('products')
   const tHero = useTranslations('hero')
   const pathname = usePathname()
   
   const currentLang = pathname.split('/')[1] || 'en'
+
+  // Helper function to ensure consistent image paths
+  const getImagePath = (imagePath: string) => {
+    if (!imagePath) return "/productImages/default.jpg";
+    
+    // If it's already a full path, return as is
+    if (imagePath.startsWith("/productImages/")) {
+      return imagePath;
+    }
+    
+    // Otherwise, add the /productImages/ prefix
+    return `/productImages/${imagePath}`;
+  };
+
+  // Helper functions for image state management
+  const handleImageLoad = (productIndex: number) => {
+    setImageStates(prev => ({
+      ...prev,
+      [productIndex]: { loaded: true, error: false }
+    }));
+  };
+
+  const handleImageError = (productIndex: number) => {
+    setImageStates(prev => ({
+      ...prev,
+      [productIndex]: { loaded: false, error: true }
+    }));
+  };
+
+  const getImageDisplayStyle = (productIndex: number) => {
+    const state = imageStates[productIndex];
+    if (!state || state.error) return "none";
+    return "block";
+  };
 
   React.useEffect(() => {
     const fetchNewArrivalProducts = async () => {
@@ -65,7 +100,19 @@ export default function NewArrival() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="lg:col-span-1">
             <div className="relative h-full bg-black rounded-lg overflow-hidden group">
-              <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
+              {newArrivalProducts[0]?.image ? (
+                <img
+                  src={getImagePath(newArrivalProducts[0].image)}
+                  alt={newArrivalProducts[0].name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  onLoad={() => handleImageLoad(0)}
+                  onError={() => handleImageError(0)}
+                  style={{ display: getImageDisplayStyle(0) }}
+                />
+              ) : null}
+              
+              {/* Fallback placeholder */}
+              <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center" style={{ display: newArrivalProducts[0]?.image ? getImageDisplayStyle(0) === "none" ? "flex" : "none" : "flex" }}>
                 <div className="text-center text-white">
                   <div className="w-20 h-20 mx-auto mb-4">
                     <svg fill="currentColor" viewBox="0 0 20 20">
@@ -103,11 +150,23 @@ export default function NewArrival() {
                 </div>
               </div>
               <div className="w-1/2 h-full relative">
-                <div className="w-full h-full bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center">
+                {newArrivalProducts[1]?.image ? (
+                  <img
+                    src={getImagePath(newArrivalProducts[1].image)}
+                    alt={newArrivalProducts[1].name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onLoad={() => handleImageLoad(1)}
+                    onError={() => handleImageError(1)}
+                    style={{ display: getImageDisplayStyle(1) }}
+                  />
+                ) : null}
+                
+                {/* Fallback placeholder */}
+                <div className="w-full h-full bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center" style={{ display: newArrivalProducts[1]?.image ? getImageDisplayStyle(1) === "none" ? "flex" : "none" : "flex" }}>
                   <div className="text-center text-white">
                     <div className="w-12 h-12 mx-auto mb-2">
                       <svg fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
                       </svg>
                     </div>
                     <p className="text-xs text-gray-300">Image</p>
@@ -118,7 +177,19 @@ export default function NewArrival() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="relative lg:h-64 h-52 bg-black rounded-lg overflow-hidden group">
-                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
+                {newArrivalProducts[2]?.image ? (
+                  <img
+                    src={getImagePath(newArrivalProducts[2].image)}
+                    alt={newArrivalProducts[2].name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onLoad={() => handleImageLoad(2)}
+                    onError={() => handleImageError(2)}
+                    style={{ display: getImageDisplayStyle(2) }}
+                  />
+                ) : null}
+                
+                {/* Fallback placeholder */}
+                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center" style={{ display: newArrivalProducts[2]?.image ? getImageDisplayStyle(2) === "none" ? "flex" : "none" : "flex" }}>
                   <div className="text-center text-white">
                     <div className="w-12 h-12 mx-auto mb-2">
                       <svg fill="currentColor" viewBox="0 0 20 20">
@@ -141,7 +212,19 @@ export default function NewArrival() {
               </div>
 
               <div className="relative lg:h-64 h-52 bg-black rounded-lg overflow-hidden group">
-                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
+                {newArrivalProducts[3]?.image ? (
+                  <img
+                    src={getImagePath(newArrivalProducts[3].image)}
+                    alt={newArrivalProducts[3].name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onLoad={() => handleImageLoad(3)}
+                    onError={() => handleImageError(3)}
+                    style={{ display: getImageDisplayStyle(3) }}
+                  />
+                ) : null}
+                
+                {/* Fallback placeholder */}
+                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center" style={{ display: newArrivalProducts[3]?.image ? getImageDisplayStyle(3) === "none" ? "flex" : "none" : "flex" }}>
                   <div className="text-center text-white">
                     <div className="w-12 h-12 mx-auto mb-2">
                       <svg fill="currentColor" viewBox="0 0 20 20">

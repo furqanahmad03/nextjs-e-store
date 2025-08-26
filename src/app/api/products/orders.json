@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ORD1756199435021",
+    "customerName": "Hafiz Ahmad",
+    "customerEmail": "hfurqan.se@gmail.com",
+    "products": [
+      {
+        "productId": 465,
+        "name": "Studio with One Bath\"",
+        "quantity": 1,
+        "price": 1300
+      }
+    ],
+    "totalAmount": 1435,
+    "orderDate": "2025-08-26",
+    "status": "delivered",
+    "shippingAddress": "Mian Channu, Lahore, Punjab 54590, United States",
+    "paymentMethod": "cod",
+    "customerPhone": "03304082111",
+    "billingAddress": "Mian Channu, Lahore, Punjab 54590, United States",
+    "subtotal": 1300,
+    "shipping": 0,
+    "tax": 130,
+    "codFee": 5
+  }
+]

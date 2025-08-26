@@ -50,7 +50,7 @@ export default function SideBar() {
                     href={`/${currentLang}/products?categoryId=${category.id}`}
                     className="block w-full px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
                   >
-                    {category.name}
+                    <span>{category.name.substring(0,1).toUpperCase() + category.name.substring(1).toLocaleLowerCase()}</span>
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>

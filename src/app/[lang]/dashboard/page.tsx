@@ -265,7 +265,7 @@ const DashboardPage = () => {
   // Function to get category name from category ID
   const getCategoryName = (categoryId: number) => {
     const category = categories.find((cat: Category) => cat.id === categoryId);
-    return category ? category.name : `Category ${categoryId}`;
+    return category ? category.name.substring(0,1).toUpperCase() + category.name.substring(1).toLocaleLowerCase() : `Category ${categoryId}`;
   };
 
   // Filter and paginate products
@@ -981,8 +981,8 @@ const DashboardPage = () => {
                         {categories.map((category, index) => (
                           <SelectItem key={index} value={category.id.toString()}>
                             {category.name.length > 20 
-                              ? `${category.name.substring(0, 20)}...` 
-                              : category.name}
+                              ? `${category.name.substring(0, 1).toUpperCase() + category.name.substring(1,20).toLocaleLowerCase()}...` 
+                              : category.name.substring(0,1).toUpperCase() + category.name.substring(1).toLocaleLowerCase()}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1174,8 +1174,8 @@ const DashboardPage = () => {
                           {categories.map((category, index) => (
                             <SelectItem key={index} value={category.id.toString()}>
                               {category.name.length > 20 
-                                ? `${category.name.substring(0, 20)}...` 
-                                : category.name}
+                                ? `${category.name.substring(0, 1).toUpperCase() + category.name.substring(1,20).toLocaleLowerCase()}...` 
+                                : category.name.substring(0,1).toUpperCase() + category.name.substring(1).toLocaleLowerCase()}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1815,8 +1815,8 @@ const DashboardPage = () => {
                         typeof category === "string" ? category : category.id.toString();
                       const categoryLabel =
                         typeof category === "string" ? category : category.name.length > 20 
-                          ? `${category.name.substring(0, 20)}...` 
-                          : category.name;
+                          ? `${category.name.substring(0, 1).toUpperCase() + category.name.substring(1,20).toLocaleLowerCase()}...` 
+                          : category.name.substring(0,1).toUpperCase() + category.name.substring(1).toLocaleLowerCase();
                       return (
                         <SelectItem key={index} value={categoryValue}>
                           {categoryLabel}

@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   try {
     const orderData: Order = await request.json()
     
-    // Path to orders.json file
+    // Path to orders.json file in the products directory
     const ordersFilePath = path.join(process.cwd(), 'src', 'app', 'api', 'products', 'orders.json')
     
     // Read existing orders
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
-    // Path to orders.json file
+    // Path to orders.json file in the products directory
     const ordersFilePath = path.join(process.cwd(), 'src', 'app', 'api', 'products', 'orders.json')
     
     // Read existing orders

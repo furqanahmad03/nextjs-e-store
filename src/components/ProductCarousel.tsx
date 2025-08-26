@@ -23,46 +23,30 @@ export default function ProductCarousel() {
     seconds: 56,
   })
 
-  const [flashSaleProducts, setFlashSaleProducts] = React.useState<Product[]>([])
+  const [featuredProducts, setFeaturedProducts] = React.useState<Product[]>([])
   const [loading, setLoading] = React.useState(true)
   const t = useTranslations('productCarousel')
   const pathname = usePathname()
   
-  // Extract current language from pathname
   const currentLang = pathname.split('/')[1] || 'en'
 
-  // Fetch sale products from API
   React.useEffect(() => {
-    const fetchSaleProducts = async () => {
+    const fetchFeaturedProducts = async () => {
       try {
-        const response = await fetch('/api/products/sale')
+        const response = await fetch('/api/products?limit=8')
         const data = await response.json()
         
-        // Transform the data to match Product format
-        const transformedProducts = data.map((product: Product) => ({
-          id: product.id,
-          name: product.name,
-          description: product.description,
-          price: product.price,
-          image: product.image,
-          images: product.images || [product.image], // Use images array or fallback to single image
-          category: product.category,
-          subcategory: product.subcategory,
-          brand: product.brand,
-          rating: product.rating || 4.0,
-          stock: product.stock || 10,
-          isSale: product.isSale || true, // Sale products are on sale
-        } as Product))
-        
-        setFlashSaleProducts(transformedProducts)
+        if (data.success && data.products) {
+          setFeaturedProducts(data.products)
+        }
       } catch (error) {
-        console.error('Error fetching sale products:', error)
+        console.error('Error fetching featured products:', error)
       } finally {
         setLoading(false)
       }
     }
 
-    fetchSaleProducts()
+    fetchFeaturedProducts()
   }, [])
 
   React.useEffect(() => {
@@ -103,7 +87,6 @@ export default function ProductCarousel() {
   return (
     <section className="w-full bg-white py-8 min-h-fit">
       <div className="max-w-allowed mx-auto px-4">
-        {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <div className="w-2 h-8 bg-red-500 rounded"></div>
@@ -113,7 +96,6 @@ export default function ProductCarousel() {
             </div>
           </div>
 
-          {/* Countdown Timer */}
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1">
               <span className="text-sm text-gray-600">{t('days')}</span>
@@ -137,7 +119,6 @@ export default function ProductCarousel() {
           </div>
         </div>
 
-        {/* Product Carousel */}
         <div className="relative min-h-fit">
           <Carousel
             opts={{
@@ -147,14 +128,13 @@ export default function ProductCarousel() {
             className="w-full"
           >
             <CarouselContent className="-ml-2 md:-ml-4 mt-3 py-3">
-            {flashSaleProducts.map((product) => (
+            {featuredProducts.map((product) => (
               <CarouselItem key={product.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
                 <ProductCard product={product} />
               </CarouselItem>
             ))}
           </CarouselContent>
           
-          {/* Navigation Arrows - Top Right */}
           <div className="absolute -top-2 right-16 z-10 flex gap-2">
             <CarouselPrevious className="w-10 h-10 rounded-full bg-white border border-gray-900 hover:bg-gray-100 shadow-sm" />
             <CarouselNext className="w-10 h-10 rounded-full bg-white border border-gray-900 hover:bg-gray-100 shadow-sm" />
@@ -162,11 +142,8 @@ export default function ProductCarousel() {
         </Carousel>
         </div>
 
-
-        
-        {/* View All Button */}
         <div className="flex justify-center mt-8">
-            <Link href={`/${currentLang}/products?sale=true`} className="text-sm border border-gray-600 text-black hover:text-white hover:bg-black transition-colors duration-300 px-4 py-2 rounded-sm">{t('viewAllProducts')}</Link>
+            <Link href={`/${currentLang}/products`} className="text-sm border border-gray-600 text-black hover:text-white hover:bg-black transition-colors duration-300 px-4 py-2 rounded-sm">{t('viewAllProducts')}</Link>
         </div>
       </div>
     </section>

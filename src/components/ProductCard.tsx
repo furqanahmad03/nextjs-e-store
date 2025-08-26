@@ -1,174 +1,129 @@
 "use client"
 
 import React from "react"
-import { Product } from "@/types/Product"
-import { useCart } from "@/contexts/CartContext"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Heart, Star } from "lucide-react"
-import Image from "next/image"
 import Link from "next/link"
-import { toast } from "sonner"
 import { useTranslations } from "next-intl"
 import { usePathname } from "next/navigation"
+import { Product } from "@/types/Product"
+import { Button } from "@/components/ui/button"
+import { ShoppingCart } from "lucide-react"
+import { useCart } from "@/contexts/CartContext"
+import { toast } from "sonner"
 
 interface Props {
   product: Product
 }
 
 export default function ProductCard({ product }: Props) {
-  const { addToCart, addToWishlist, removeFromWishlist, isInWishlist } = useCart()
-  const [isAddingToCart, setIsAddingToCart] = React.useState(false)
-  const [isWishlistLoading, setIsWishlistLoading] = React.useState(false)
   const t = useTranslations('products')
   const pathname = usePathname()
+  const { addToCart } = useCart()
   
-  // Extract current language from pathname
   const currentLang = pathname.split('/')[1] || 'en'
+  const [categoryName, setCategoryName] = React.useState<string>('')
+  const [isAddingToCart, setIsAddingToCart] = React.useState(false)
+
+  // Fetch category name
+  React.useEffect(() => {
+    const fetchCategoryName = async () => {
+      try {
+        const response = await fetch('/api/products/categories')
+        const data = await response.json()
+        if (data.success && data.categories) {
+          const category = data.categories.find((cat: any) => cat.id === product.categoryId)
+          if (category) {
+            setCategoryName(category.name)
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching category name:', error)
+      }
+    }
+
+    fetchCategoryName()
+  }, [product.categoryId])
+
+  // Truncate category name to 10 characters
+  const displayCategoryName = categoryName 
+    ? (categoryName.length > 15 ? `${categoryName.substring(0, 15)}...` : categoryName)
+    : `Category ${product.categoryId}`
 
   const handleAddToCart = async () => {
+    if (!product.isActive) return
+    
     try {
       setIsAddingToCart(true)
-      await addToCart(product.id)
+      await addToCart(product.id, 1)
     } catch (error) {
       console.error('Error adding to cart:', error)
-      toast.error(t('toast.failedToAddToCart'))
     } finally {
       setIsAddingToCart(false)
     }
   }
 
-  const handleWishlistToggle = async () => {
-    try {
-      setIsWishlistLoading(true)
-      
-      if (isInWishlist(product.id)) {
-        removeFromWishlist(product.id)
-      } else {
-        addToWishlist({
-          id: product.id,
-          name: product.name,
-          price: product.price,
-          image: product.image,
-          images: product.images || [product.image],
-          category: product.category,
-          subcategory: product.subcategory,
-          brand: product.brand,
-          rating: product.rating,
-          stock: product.stock,
-          isSale: product.isSale,
-        })
-      }
-    } catch (error) {
-      console.error('Error toggling wishlist:', error)
-      toast.error(t('toast.failedToUpdateWishlist'))
-    } finally {
-      setIsWishlistLoading(false)
-    }
-  }
-
   return (
     <div className="group relative bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
-      {/* Product Image */}
       <div className="aspect-square bg-gray-200 relative overflow-hidden">
-        <Image
-          src={product.image}
-          alt={product.name}
-          fill
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-        />
+        <div className="w-full h-full flex items-center justify-center bg-gray-200">
+          <div className="text-gray-400 text-center">
+            <div className="w-16 h-16 mx-auto mb-2">
+              <svg fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <p className="text-xs">Product Image</p>
+          </div>
+        </div>
         
-        {/* Sale Badge */}
-        {product.isSale && (
-          <Badge className="absolute top-2 left-2 bg-red-500 text-white">
-            {t('discount')}
-          </Badge>
-        )}
-        
-        {/* Wishlist Button */}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={handleWishlistToggle}
-          disabled={isWishlistLoading}
-          className={`absolute top-2 right-2 w-8 h-8 p-0 rounded-full transition-all duration-200 ${
-            isInWishlist(product.id)
-              ? 'bg-red-500 text-white hover:bg-red-600'
-              : 'bg-white text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Heart 
-            className={`w-4 h-4 ${isInWishlist(product.id) ? 'fill-current' : ''}`} 
-          />
-        </Button>
-        
-        {/* Stock Badge */}
-        {product.stock === 0 && (
-          <Badge className="absolute bottom-2 left-2 bg-gray-500 text-white">
-            {t('outOfStock')}
-          </Badge>
+        {product.isActive && (
+          <div className="absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded">
+            {t('active')}
+          </div>
         )}
 
-        {/* Add to Cart Button - Slides up from bottom of image */}
-        <div className="absolute bottom-0 left-0 right-0 bg-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out">
-          <Button 
-            onClick={handleAddToCart} 
-            disabled={isAddingToCart || product.stock === 0} 
-            className="w-full bg-black rounded-none text-white font-bold py-3 px-4 uppercase tracking-wide hover:bg-gray-900 transition-colors duration-200 disabled:opacity-50"
+        {/* Hover Add to Cart Button */}
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent transform translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out">
+          <Button
+            onClick={handleAddToCart}
+            disabled={!product.isActive || isAddingToCart}
+            className="w-full rounded-none bg-black text-white text-sm py-2 flex items-center justify-center gap-2"
           >
-            {isAddingToCart ? 'Adding...' : t('addToCart')}
+            <ShoppingCart className="w-4 h-4" />
+            {isAddingToCart ? t('adding') : t('addToCart')}
           </Button>
         </div>
       </div>
 
-      {/* Product Info */}
       <div className="p-4">
         <div className="space-y-2">
-          {/* Category and Brand */}
           <div className="flex items-center justify-between text-xs text-gray-500">
-            <span>{product.category}</span>
-            <span>{product.brand}</span>
+            <span>{displayCategoryName}</span>
+            <span className="text-xs text-gray-400">{product.language}</span>
           </div>
 
-          {/* Product Name */}
           <Link href={`/${currentLang}/products/${product.id}`}>
             <h3 className="font-medium text-gray-900 line-clamp-2 min-h-[2.5rem] hover:text-red-500 transition-colors duration-200">
               {product.name}
             </h3>
           </Link>
 
-          {/* Rating */}
-          <div className="flex items-center gap-1">
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, i) => (
-                <Star
-                  key={i}
-                  className={`w-3 h-3 ${
-                    i < Math.floor(product.rating)
-                      ? 'text-yellow-400 fill-current'
-                      : 'text-gray-300'
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-xs text-gray-600">({product.rating})</span>
+          <div className="text-xs text-gray-600 line-clamp-2">
+            {product.description.replace(/<[^>]*>/g, '').substring(0, 100)}...
           </div>
 
-          {/* Price */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="font-bold text-lg text-gray-900">
-                ${(product.price || 0).toFixed(2)}
+                ${parseFloat(product.price).toFixed(2)}
               </span>
-              {product.isSale && (
-                <Badge variant="secondary" className="text-xs">
-                  {t('discount')}
-                </Badge>
-              )}
             </div>
             <span className="text-xs text-gray-500">
-              {product.stock > 0 ? `${product.stock} ${t('inStock')}` : t('outOfStock')}
+              {product.isActive ? t('available') : t('unavailable')}
             </span>
+          </div>
+
+          <div className="text-xs text-gray-400">
+            Added: {new Date(product.createdAt).toLocaleDateString()}
           </div>
         </div>
       </div>

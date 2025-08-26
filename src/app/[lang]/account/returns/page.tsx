@@ -102,11 +102,15 @@ export default function ReturnsPage() {
           setOrders([])
         }
 
-        // Fetch products
-        const productsResponse = await fetch('/api/products/products.json')
+        // Fetch products from Items.json
+        const productsResponse = await fetch('/api/products')
         if (productsResponse.ok) {
           const productsData = await productsResponse.json()
-          setProducts(productsData)
+          if (productsData.success) {
+            setProducts(productsData.products)
+          } else {
+            setProducts([])
+          }
         } else {
           setProducts([])
         }
@@ -125,7 +129,7 @@ export default function ReturnsPage() {
   // Helper function to get product image by productId
   const getProductImage = (productId: number) => {
     const product = products.find(p => p.id === productId)
-    return product ? product.image : '/productImages/default.jpg'
+    return product ? product.image : null
   }
 
   if (loading) {
@@ -311,14 +315,26 @@ export default function ReturnsPage() {
                             {order.products.map((item) => (
                               <div key={item.productId} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                                 <div className="relative w-16 h-16 bg-white rounded-md overflow-hidden border border-gray-200 flex-shrink-0">
-                                  <img
-                                    src={getProductImage(item.productId)}
-                                    alt={item.name}
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                      e.currentTarget.src = '/productImages/default.jpg'
-                                    }}
-                                  />
+                                  {getProductImage(item.productId) ? (
+                                    <img
+                                      src={getProductImage(item.productId)}
+                                      alt={item.name}
+                                      className="w-full h-full object-cover"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none'
+                                        e.currentTarget.nextElementSibling.style.display = 'flex'
+                                      }}
+                                    />
+                                  ) : null}
+                                  <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center" style={{ display: getProductImage(item.productId) ? 'none' : 'flex' }}>
+                                    <div className="text-center text-gray-500">
+                                      <div className="w-6 h-6 mx-auto">
+                                        <svg fill="currentColor" viewBox="0 0 20 20">
+                                          <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                        </svg>
+                                      </div>
+                                    </div>
+                                  </div>
                                 </div>
                                 <div className="flex-1">
                                   <h5 className="font-medium text-gray-900">{item.name}</h5>

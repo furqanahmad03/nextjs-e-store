@@ -5,7 +5,7 @@ import { useCart, CartItem } from "@/contexts/CartContext"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Trash2, Minus, Plus, ShoppingCart, RefreshCw } from "lucide-react"
-import Image from "next/image"
+
 import Link from "next/link"
 import {
   Breadcrumb,
@@ -220,12 +220,15 @@ export default function CartPage() {
                         {/* Product Image and Info Row */}
                         <div className="flex items-start gap-3 mb-4">
                           <div className="relative w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                            <Image
-                              src={item.image}
-                              alt={item.name}
-                              fill
-                              className="object-cover"
-                            />
+                            <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                              <div className="text-center text-gray-500">
+                                <div className="w-6 h-6 mx-auto">
+                                  <svg fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                  </svg>
+                                </div>
+                              </div>
+                            </div>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h3 className="font-medium text-gray-900 text-sm">{item.name}</h3>
@@ -307,14 +310,17 @@ export default function CartPage() {
                       {/* Desktop Layout - Horizontal */}
                       <div className="hidden sm:flex items-center gap-4">
                       {/* Product Image */}
-                      <div className="relative w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                        <Image
-                          src={item.image}
-                          alt={item.name}
-                          fill
-                          className="object-cover"
-                        />
-                    </div>
+                                              <div className="relative w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                          <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <div className="text-center text-gray-500">
+                              <div className="w-8 h-8 mx-auto">
+                                <svg fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                </svg>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
 
                       {/* Product Info */}
                       <div className="flex-1 min-w-0">

@@ -18,7 +18,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { toast } from "sonner"
-import Image from "next/image"
+
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter } from "next/navigation"
 
@@ -176,7 +176,7 @@ export default function CheckoutPage() {
           productId: item.id,
           name: item.name,
           quantity: item.quantity,
-          price: item.price
+          price: item.price // This is already a number from CartItem (parsed in CartContext)
         })),
         totalAmount: total,
         orderDate: new Date().toISOString().split('T')[0],
@@ -241,8 +241,8 @@ export default function CheckoutPage() {
         paymentMethod: formData.paymentMethod,
       })
       
-      // Clear cart from localStorage
-      localStorage.removeItem('cart')
+      // Clear cart from sessionStorage (CartContext uses sessionStorage)
+      sessionStorage.removeItem('cart')
       sessionStorage.removeItem('orders')
       
       // Show success message
@@ -767,15 +767,18 @@ export default function CheckoutPage() {
                   <div className="space-y-4 max-h-64 overflow-y-auto">
                     {items.map((item) => (
                       <div key={item.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                        {/* Product Image */}
+                                                {/* Product Image */}
                         <div className="relative w-12 h-12 bg-white rounded-md overflow-hidden border border-gray-200 flex-shrink-0">
-                          <Image
-                            src={item.image}
-                            alt={item.name}
-                            fill
-                            className="object-cover"
-                          />
-              </div>
+                          <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <div className="text-center text-gray-500">
+                              <div className="w-4 h-4 mx-auto">
+                                <svg fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                </svg>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
 
                         {/* Product Details */}
                         <div className="flex-1 min-w-0">

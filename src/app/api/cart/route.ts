@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import productsData from '../products/products.json'
+import itemsData from '../products/Items.json'
+import { Product } from '@/types/Product'
 
 export async function GET() {
   try {
@@ -18,8 +19,8 @@ export async function POST(request: Request) {
   try {
     const { productId, quantity = 1 } = await request.json()
     
-    // Find the product in the products data
-    const product = productsData.find(p => p.id === productId)
+    // Find the product in the Items.json data
+    const product = itemsData.products.find(p => p.id === productId)
     
     if (!product) {
       return NextResponse.json(
@@ -28,10 +29,10 @@ export async function POST(request: Request) {
       )
     }
 
-    // Validate quantity against stock
-    if (quantity > product.stock) {
+    // Check if product is active
+    if (!product.isActive) {
       return NextResponse.json(
-        { error: `Only ${product.stock} items available in stock` },
+        { error: 'Product is not available' },
         { status: 400 }
       )
     }
@@ -40,11 +41,11 @@ export async function POST(request: Request) {
     return NextResponse.json({
       id: product.id,
       name: product.name,
-      price: product.price,
+      price: parseFloat(product.price),
       image: product.image,
-      stock: product.stock,
+      stock: 10, // Default stock value for active products
       quantity: quantity,
-      total: product.price * quantity
+      total: parseFloat(product.price) * quantity
     })
   } catch (error) {
     return NextResponse.json(

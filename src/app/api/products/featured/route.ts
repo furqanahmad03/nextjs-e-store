@@ -1,27 +1,37 @@
 import { NextResponse } from 'next/server'
-import productsData from '../products.json'
+import itemsData from '../Items.json'
+import { Product } from '@/types/Product'
 
 export async function GET() {
   try {
-    // Get 8 featured products (first 8 products from the dataset)
-    const featuredProducts = productsData
+    // Get 8 featured products (first 8 active products from the dataset)
+    const featuredProducts = itemsData.products
+      .filter(product => product.isActive)
       .slice(0, 8)
       .map(product => ({
         id: product.id,
         name: product.name,
-        category: product.category,
-        subcategory: product.subcategory,
-        price: product.price,
         description: product.description,
         image: product.image,
-        isSale: product.isSale,
-        rating: product.rating || 4.0, // Default rating if not provided
-      }))
+        price: product.price,
+        isActive: product.isActive,
+        categoryId: product.categoryId,
+        language: product.language,
+        lan_reference_id: product.lan_reference_id,
+        createdAt: product.createdAt,
+        updatedAt: product.updatedAt,
+      } as Product))
 
-    return NextResponse.json(featuredProducts)
+    return NextResponse.json({
+      success: true,
+      products: featuredProducts
+    })
   } catch (error) {
     return NextResponse.json(
-      { error: 'Failed to fetch featured products' },
+      { 
+        success: false,
+        error: 'Failed to fetch featured products' 
+      },
       { status: 500 }
     )
   }

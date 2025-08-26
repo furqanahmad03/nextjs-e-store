@@ -3,7 +3,6 @@
 import * as React from "react"
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
-import Image from "next/image"
 import Link from "next/link"
 import { 
   Heart, 
@@ -42,7 +41,6 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 
-import productsData from "@/app/api/products/products.json"
 import { Product } from "@/types/Product"
 import ProductCard from "@/components/ProductCard"
 import { useCart } from "@/contexts/CartContext"
@@ -70,7 +68,6 @@ interface ProductDetail extends Product {
   shippingInfo: string
 }
 
-
 export default function ProductDetailPage() {
   const params = useParams()
   const router = useRouter()
@@ -79,7 +76,6 @@ export default function ProductDetailPage() {
   const t = useTranslations('productDetail')
   const pathname = usePathname()
   
-  // Extract current language from pathname
   const currentLang = pathname.split('/')[1] || 'en'
   
   const [product, setProduct] = useState<ProductDetail | null>(null)
@@ -89,34 +85,53 @@ export default function ProductDetailPage() {
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
+  const [categoryName, setCategoryName] = useState<string>('')
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
 
   useEffect(() => {
     document.title = `${product?.name} | Eco-Site`;
   }, [product]);
 
+  // Fetch category name
+  useEffect(() => {
+    const fetchCategoryName = async () => {
+      if (product?.categoryId) {
+        try {
+          const response = await fetch('/api/products/categories')
+          const data = await response.json()
+          if (data.success && data.categories) {
+            const category = data.categories.find((cat: any) => cat.id === product.categoryId)
+            if (category) {
+              setCategoryName(category.name)
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching category name:', error)
+        }
+      }
+    }
+
+    if (product) {
+      fetchCategoryName()
+    }
+  }, [product])
+
   // Fetch product data
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        // First try to fetch from API
+        setLoading(true)
         const response = await fetch(`/api/products/${productId}`)
         if (response.ok) {
           const data = await response.json()
           if (data.success) {
-            // Process the product data
-      const productWithSale: Product = {
+            // Create extended product data
+            const extendedProduct: ProductDetail = {
               ...data.product,
-              isSale: data.product.isSale || Math.random() > 0.5
-      }
-      
-      // Create extended product data
-      const extendedProduct: ProductDetail = {
-        ...productWithSale,
-              images: productWithSale.images || [productWithSale.image],
+              images: [data.product.image], // Use single image as array
               specifications: {
-                [t('specificationLabels.brand')]: productWithSale.brand,
-                [t('specificationLabels.category')]: productWithSale.category,
-                [t('specificationLabels.subcategory')]: productWithSale.subcategory,
+                [t('specificationLabels.category')]: `Category ${data.product.categoryId}`,
+                [t('specificationLabels.language')]: data.product.language,
                 [t('specificationLabels.material')]: t('specificationValues.premiumQuality'),
                 [t('specificationLabels.color')]: t('specificationValues.multipleOptions'),
                 [t('specificationLabels.size')]: t('specificationValues.standard'),
@@ -170,149 +185,45 @@ export default function ProductDetailPage() {
             console.error('Failed to fetch product:', data.error)
           }
         } else {
-          // Fallback to JSON file if API fails
-          const mockProduct = (productsData as Product[]).find((p: Product) => p.id === productId)
-          if (mockProduct) {
-            const productWithSale: Product = {
-              ...mockProduct,
-              isSale: mockProduct.isSale || Math.random() > 0.5
-            }
-            
-            const extendedProduct: ProductDetail = {
-              ...productWithSale,
-              images: mockProduct.images || [mockProduct.image],
-              specifications: {
-                [t('specificationLabels.brand')]: productWithSale.brand,
-                [t('specificationLabels.category')]: productWithSale.category,
-                [t('specificationLabels.subcategory')]: productWithSale.subcategory,
-                [t('specificationLabels.material')]: t('specificationValues.premiumQuality'),
-                [t('specificationLabels.color')]: t('specificationValues.multipleOptions'),
-                [t('specificationLabels.size')]: t('specificationValues.standard'),
-                [t('specificationLabels.weight')]: t('specificationValues.weightValue'),
-                [t('specificationLabels.dimensions')]: t('specificationValues.dimensionsValue'),
-                [t('specificationLabels.warranty')]: t('specificationValues.warrantyValue'),
-                [t('specificationLabels.countryOfOrigin')]: t('specificationValues.unitedStates')
-              },
-              features: [
-                t('features.highQualityMaterials'),
-                t('features.durableConstruction'),
-                t('features.comfortableDesign'),
-                t('features.easyToMaintain'),
-                t('features.versatileUsage'),
-                t('features.modernStyling')
-              ],
-              reviews: [
-                {
-                  id: 1,
-                  user: t('reviews.review1.user'),
-                  rating: 5,
-                  date: "2024-01-15",
-                  comment: t('reviews.review1.comment'),
-                  helpful: 12
-                },
-                {
-                  id: 2,
-                  user: t('reviews.review2.user'),
-                  rating: 4,
-                  date: "2024-01-10",
-                  comment: t('reviews.review2.comment'),
-                  helpful: 8
-                },
-                {
-                  id: 3,
-                  user: t('reviews.review3.user'),
-                  rating: 5,
-                  date: "2024-01-05",
-                  comment: t('reviews.review3.comment'),
-                  helpful: 15
-                }
-              ],
-              relatedProducts: [2, 3, 4, 5],
-              warranty: t('warrantyInfo'),
-              returnPolicy: t('returnPolicyInfo'),
-              shippingInfo: t('shippingInfo')
-            }
-            
-            setProduct(extendedProduct)
-          }
+          console.error('Product not found')
         }
       } catch (error) {
         console.error('Error fetching product:', error)
-        // Fallback to JSON file on error
-        const mockProduct = (productsData as Product[]).find((p: Product) => p.id === productId)
-        if (mockProduct) {
-          const productWithSale: Product = {
-            ...mockProduct,
-            isSale: mockProduct.isSale || Math.random() > 0.5
-          }
-          
-          const extendedProduct: ProductDetail = {
-            ...productWithSale,
-            images: mockProduct.images || [mockProduct.image],
-        specifications: {
-              [t('specificationLabels.brand')]: productWithSale.brand,
-              [t('specificationLabels.category')]: productWithSale.category,
-              [t('specificationLabels.subcategory')]: productWithSale.subcategory,
-          [t('specificationLabels.material')]: t('specificationValues.premiumQuality'),
-          [t('specificationLabels.color')]: t('specificationValues.multipleOptions'),
-          [t('specificationLabels.size')]: t('specificationValues.standard'),
-          [t('specificationLabels.weight')]: t('specificationValues.weightValue'),
-          [t('specificationLabels.dimensions')]: t('specificationValues.dimensionsValue'),
-          [t('specificationLabels.warranty')]: t('specificationValues.warrantyValue'),
-          [t('specificationLabels.countryOfOrigin')]: t('specificationValues.unitedStates')
-        },
-        features: [
-          t('features.highQualityMaterials'),
-          t('features.durableConstruction'),
-          t('features.comfortableDesign'),
-          t('features.easyToMaintain'),
-          t('features.versatileUsage'),
-          t('features.modernStyling')
-        ],
-        reviews: [
-          {
-            id: 1,
-            user: t('reviews.review1.user'),
-            rating: 5,
-            date: "2024-01-15",
-            comment: t('reviews.review1.comment'),
-            helpful: 12
-          },
-          {
-            id: 2,
-            user: t('reviews.review2.user'),
-            rating: 4,
-            date: "2024-01-10",
-            comment: t('reviews.review2.comment'),
-            helpful: 8
-          },
-          {
-            id: 3,
-            user: t('reviews.review3.user'),
-            rating: 5,
-            date: "2024-01-05",
-            comment: t('reviews.review3.comment'),
-            helpful: 15
-          }
-        ],
-        relatedProducts: [2, 3, 4, 5],
-        warranty: t('warrantyInfo'),
-        returnPolicy: t('returnPolicyInfo'),
-        shippingInfo: t('shippingInfo')
-      }
-      
-      setProduct(extendedProduct)
-    }
       } finally {
-    setLoading(false)
+        setLoading(false)
       }
     }
     
     fetchProduct()
   }, [productId, t])
 
+  // Fetch related products from same category
+  useEffect(() => {
+    const fetchRelatedProducts = async () => {
+      if (product?.categoryId) {
+        try {
+          const response = await fetch(`/api/products?categoryId=${product.categoryId}&limit=4`)
+          const data = await response.json()
+          if (data.success && data.products) {
+            // Filter out the current product and get up to 4 related products
+            const filteredProducts = data.products
+              .filter((p: Product) => p.id !== product.id)
+              .slice(0, 4)
+            setRelatedProducts(filteredProducts)
+          }
+        } catch (error) {
+          console.error('Error fetching related products:', error)
+        }
+      }
+    }
+
+    if (product) {
+      fetchRelatedProducts()
+    }
+  }, [product])
+
   const handleQuantityChange = (newQuantity: number) => {
-    if (newQuantity >= 1 && newQuantity <= product!.stock) {
+    if (newQuantity >= 1) {
       setQuantity(newQuantity)
     }
   }
@@ -326,7 +237,7 @@ export default function ProductDetailPage() {
       toast.success(t('toast.addedItemsToCart', { quantity }))
     } catch (error) {
       console.error('Error adding to cart:', error)
-              toast.error(t('toast.failedToAddToCart'))
+      toast.error(t('toast.failedToAddToCart'))
     } finally {
       setIsAddingToCart(false)
     }
@@ -343,22 +254,22 @@ export default function ProductDetailPage() {
         addToWishlist({
           id: product.id,
           name: product.name,
-          price: product.price,
+          price: parseFloat(product.price),
           image: product.image,
-          images: product.images || [product.image],
-          category: product.category,
-          subcategory: product.subcategory,
-          brand: product.brand,
-          stock: product.stock,
-          rating: product.rating,
-          description: product.description,
-          isSale: product.isSale
+          images: [product.image],
+          category: categoryName || `Category ${product.categoryId}`,
+          subcategory: product.language,
+          brand: "Brand", // Default brand since not available in Items.json
+          rating: 4.5, // Default rating since not available in Items.json
+          stock: product.isActive ? 10 : 0, // Map isActive to stock
+          isSale: false, // Default since not available in Items.json
+          description: product.description
         })
-                  toast.success(t('toast.addedToWishlist'))
+        toast.success(t('toast.addedToWishlist'))
       }
     } catch (error) {
       console.error('Error toggling wishlist:', error)
-              toast.error(t('toast.failedToUpdateWishlist'))
+      toast.error(t('toast.failedToUpdateWishlist'))
     }
   }
 
@@ -414,8 +325,6 @@ export default function ProductDetailPage() {
   }
 
   const averageRating = product.reviews.reduce((sum, review) => sum + review.rating, 0) / product.reviews.length
-  const discount = product.isSale ? 15 : 0
-  const discountedPrice = product.price * (1 - discount / 100)
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -438,8 +347,8 @@ export default function ProductDetailPage() {
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={`/${currentLang}/products?category=${product.category.toLowerCase().replace(' ', '-')}`}>
-                    {product.category}
+                  <Link href={`/${currentLang}/products?categoryId=${product.categoryId}`}>
+                    {categoryName || `Category ${product.categoryId}`}
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
@@ -456,12 +365,16 @@ export default function ProductDetailPage() {
           <div className="space-y-4">
             {/* Main Image */}
             <div className="relative aspect-square bg-white rounded-lg overflow-hidden border border-gray-200">
-              <Image
-                src={product.images[selectedImage]}
-                alt={product.name}
-                fill
-                className="object-cover"
-              />
+              <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                <div className="text-center text-gray-500">
+                  <div className="w-32 h-32 mx-auto mb-4">
+                    <svg fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <p className="text-lg">Product Image</p>
+                </div>
+              </div>
               
               {/* Navigation Arrows */}
               {product.images.length > 1 && (
@@ -481,17 +394,10 @@ export default function ProductDetailPage() {
                 </>
               )}
 
-              {/* Sale Badge */}
-              {product.isSale && (
-                <div className="absolute top-4 left-4">
-                  <Badge className="bg-red-500 text-white">{t('sale')} {discount}% {t('off')}</Badge>
-                </div>
-              )}
-
-              {/* Stock Badge */}
+              {/* Active Badge */}
               <div className="absolute top-4 right-4">
-                <Badge className={product.stock > 10 ? "bg-green-500" : product.stock > 0 ? "bg-yellow-500" : "bg-red-500"}>
-                  {product.stock > 10 ? t('inStock') : product.stock > 0 ? t('onlyLeft', { count: product.stock }) : t('outOfStock')}
+                <Badge className={product.isActive ? "bg-green-500" : "bg-red-500"}>
+                  {product.isActive ? t('active') : t('inactive')}
                 </Badge>
               </div>
             </div>
@@ -507,12 +413,15 @@ export default function ProductDetailPage() {
                       selectedImage === index ? 'border-red-500' : 'border-gray-200'
                     }`}
                   >
-                    <Image
-                      src={image}
-                      alt={`${product.name} ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
+                    <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                      <div className="text-center text-gray-500">
+                        <div className="w-8 h-8 mx-auto">
+                          <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -524,7 +433,7 @@ export default function ProductDetailPage() {
             {/* Product Header */}
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">{product.name}</h1>
-              <p className="text-gray-600 mb-4">{product.brand}</p>
+              <p className="text-gray-600 mb-4">{categoryName || `Category ${product.categoryId}`}</p>
               
               {/* Rating */}
               <div className="flex items-center gap-2 mb-4">
@@ -548,28 +457,12 @@ export default function ProductDetailPage() {
             <div className="space-y-2">
               <div className="flex items-center gap-3">
                 <span className="text-3xl font-bold text-gray-900">
-                  ${discountedPrice.toFixed(2)}
+                  ${parseFloat(product.price).toFixed(2)}
                 </span>
-                {product.isSale && (
-                  <span className="text-xl text-gray-500 line-through">
-                    ${product.price.toFixed(2)}
-                  </span>
-                )}
-                {product.isSale && (
-                  <Badge className="bg-red-500 text-white">
-                    {t('save')} ${(product.price - discountedPrice).toFixed(2)}
-                  </Badge>
-                )}
               </div>
               <p className="text-sm text-gray-600">
                 {t('freeShippingOnOrders')}
               </p>
-            </div>
-
-            {/* Description */}
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('description')}</h3>
-              <p className="text-gray-600 leading-relaxed">{product.description}</p>
             </div>
 
             {/* Quantity Selector */}
@@ -590,18 +483,16 @@ export default function ProductDetailPage() {
                     onChange={(e) => handleQuantityChange(parseInt(e.target.value) || 1)}
                     className="w-16 text-center border-0 focus:ring-0"
                     min="1"
-                    max={product.stock}
                   />
                   <button
                     onClick={() => handleQuantityChange(quantity + 1)}
                     className="p-2 hover:bg-gray-100 transition-colors"
-                    disabled={quantity >= product.stock}
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
                 <span className="text-sm text-gray-600">
-                  {product.stock} {t('available')}
+                  {product.isActive ? t('available') : t('unavailable')}
                 </span>
               </div>
             </div>
@@ -610,7 +501,7 @@ export default function ProductDetailPage() {
             <div className="flex flex-col sm:flex-row gap-4">
               <Button
                 onClick={addToCartHandler}
-                disabled={product.stock === 0 || isAddingToCart}
+                disabled={!product.isActive || isAddingToCart}
                 className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 text-lg font-semibold"
               >
                 <ShoppingCart className="w-5 h-5 mr-2" />
@@ -707,7 +598,10 @@ export default function ProductDetailPage() {
             <TabsContent value="description" className="mt-6">
               <div className="bg-white rounded-lg p-6 border border-gray-200">
                 <h3 className="text-xl font-semibold text-gray-900 mb-4">{t('productDescription')}</h3>
-                <p className="text-gray-600 leading-relaxed mb-6">{product.description}</p>
+                <div 
+                  className="text-gray-600 leading-relaxed mb-6 prose prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: product.description }}
+                />
                 
                 <h4 className="text-lg font-semibold text-gray-900 mb-3">{t('keyFeatures')}</h4>
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -809,25 +703,17 @@ export default function ProductDetailPage() {
         {/* Related Products */}
         <div className="mt-16">
           <h3 className="text-2xl font-bold text-gray-900 mb-6">{t('relatedProducts')}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {product.relatedProducts.slice(0, 4).map((relatedId) => {
-              const relatedProduct = (productsData as Product[]).find((p: Product) => p.id === relatedId)
-              if (!relatedProduct) return null
-              
-              // Add missing isInSale property for related products
-              const relatedProductWithSale: Product = {
-                ...relatedProduct,
-                isSale: Math.random() > 0.5
-              }
-              
-              return (
-                <ProductCard 
-                  key={relatedId} 
-                  product={relatedProductWithSale} 
-                />
-              )
-            })}
-          </div>
+          {relatedProducts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {relatedProducts.map((relatedProduct) => (
+                <ProductCard key={relatedProduct.id} product={relatedProduct} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-gray-500">No related products found in this category.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

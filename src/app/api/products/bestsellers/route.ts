@@ -1,29 +1,37 @@
 import { NextResponse } from 'next/server'
-import productsData from '../products.json'
+import itemsData from '../Items.json'
+import { Product } from '@/types/Product'
 
 export async function GET() {
   try {
-    // Filter products with ratings and sort by rating (highest first), then limit to 4
-    const bestSellers = productsData
-      .filter(product => product.rating && product.rating >= 4.0) // Only products with rating >= 4.0
-      .sort((a, b) => (b.rating || 0) - (a.rating || 0)) // Sort by rating descending
+    // Get 4 active products as bestsellers (since no ratings in Items.json)
+    const bestSellers = itemsData.products
+      .filter(product => product.isActive)
       .slice(0, 4)
       .map(product => ({
         id: product.id,
         name: product.name,
-        category: product.category,
-        subcategory: product.subcategory,
-        price: product.price,
         description: product.description,
         image: product.image,
-        isSale: product.isSale,
-        rating: product.rating,
-      }))
+        price: product.price,
+        isActive: product.isActive,
+        categoryId: product.categoryId,
+        language: product.language,
+        lan_reference_id: product.lan_reference_id,
+        createdAt: product.createdAt,
+        updatedAt: product.updatedAt,
+      } as Product))
 
-    return NextResponse.json(bestSellers)
+    return NextResponse.json({
+      success: true,
+      products: bestSellers
+    })
   } catch (error) {
     return NextResponse.json(
-      { error: 'Failed to fetch best sellers' },
+      { 
+        success: false,
+        error: 'Failed to fetch best sellers' 
+      },
       { status: 500 }
     )
   }

@@ -12,7 +12,7 @@ import {
   Star,
   Package
 } from "lucide-react"
-import Image from "next/image"
+
 import Link from "next/link"
 import AccountLayout from "@/components/AccountLayout"
 import { toast } from "sonner"
@@ -92,12 +92,26 @@ export default function WishlistPage() {
             <Card key={item.id} className="group p-0 gap-0 relative overflow-hidden hover:shadow-lg transition-shadow duration-300">
               {/* Product Image */}
               <div className="relative aspect-square bg-gray-100 overflow-hidden">
-                <Image
-                  src={item.images?.[0] || item.image || "/ps5.png"}
-                  alt={item.name}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                />
+                {item.images?.[0] || item.image ? (
+                  <img
+                    src={item.images[0] || item.image}
+                    alt={item.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                      e.currentTarget.nextElementSibling.style.display = 'flex'
+                    }}
+                  />
+                ) : null}
+                <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center group-hover:scale-105 transition-transform duration-300" style={{ display: (item.images?.[0] || item.image) ? 'none' : 'flex' }}>
+                  <div className="text-center text-gray-500">
+                    <div className="w-16 h-16 mx-auto">
+                      <svg fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
                 
                 {/* Sale Badge */}
                 {item.isSale && (
@@ -121,6 +135,7 @@ export default function WishlistPage() {
                       onClick={() => handleAddToCart(item)}
                       disabled={item.stock === 0}
                       className="bg-white text-gray-900 hover:bg-gray-100"
+                      title={item.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
                     >
                       <ShoppingCart className="w-4 h-4" />
                     </Button>
@@ -141,8 +156,8 @@ export default function WishlistPage() {
                 <div>
                   {/* Category and Brand */}
                   <div className="flex items-center justify-between text-xs text-gray-500">
-                    <span>{item.category}</span>
-                    <span>{item.brand}</span>
+                    <span>{item.category || 'Category'}</span>
+                    <span>{item.brand || 'Brand'}</span>
                   </div>
 
                   {/* Product Name */}
@@ -157,14 +172,14 @@ export default function WishlistPage() {
                         <Star
                           key={i}
                           className={`w-3 h-3 ${
-                            i < Math.floor(item.rating)
+                            i < Math.floor(item.rating || 0)
                               ? 'text-yellow-400 fill-current'
                               : 'text-gray-300'
                           }`}
                         />
                       ))}
                     </div>
-                    <span className="text-xs text-gray-600">({item.rating})</span>
+                    <span className="text-xs text-gray-600">({item.rating || 'N/A'})</span>
                   </div>
 
                   {/* Price */}
@@ -180,7 +195,7 @@ export default function WishlistPage() {
                       )}
                     </div>
                     <span className="text-xs text-gray-500">
-                      {item.stock > 0 ? `${item.stock} in stock` : 'Out of stock'}
+                      {item.stock > 0 ? `${item.stock} in stock` : 'Stock info unavailable'}
                     </span>
                   </div>
 
@@ -193,7 +208,7 @@ export default function WishlistPage() {
                       size="sm"
                     >
                       <ShoppingCart className="w-4 h-4 mr-2" />
-                      {t('addToCart')}
+                      {item.stock === 0 ? 'Out of Stock' : t('addToCart')}
                     </Button>
                     <Button
                       variant="outline"

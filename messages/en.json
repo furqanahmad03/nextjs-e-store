@@ -234,6 +234,7 @@
     "priceHighToLow": "Price: High to Low",
     "topRated": "Top Rated",
     "newest": "Newest",
+    "oldest": "Oldest",
     "noSearchResults": "No search results found",
     "noProductsFound": "No products found",
     "noSearchResultsMessage": "No products found for",
@@ -242,7 +243,13 @@
     "noProductsAvailable": "No products available at the moment",
     "browseAllProducts": "Browse All Products",
     "goBack": "Go Back",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "unavailable": "Unavailable",
+    "available": "Available",
+    "active": "Active",
+    "adding": "Adding...",
+    "addedToCart": "Added to cart",
+    "failedToAddToCart": "Failed to add to cart"
   },
   "productAd": {
     "buyNow": "Buy Now!"
@@ -1016,6 +1023,8 @@
     "inStock": "In Stock",
     "onlyLeft": "Only {count} left",
     "outOfStock": "Out of Stock",
+    "active": "Active",
+    "inactive": "Inactive",
     "sale": "SALE",
     "off": "OFF",
     "save": "Save",
@@ -1027,6 +1036,7 @@
       "brand": "Brand",
       "category": "Category",
       "subcategory": "Subcategory",
+      "language": "Language",
       "material": "Material",
       "color": "Color",
       "size": "Size",
@@ -1072,7 +1082,9 @@
     "toast": {
       "addedItemsToCart": "Added {quantity} {quantity, plural, one {item} other {items}} to cart!",
       "removedFromWishlist": "Item removed from wishlist!",
-      "addedToWishlist": "Added to wishlist!"
+      "addedToWishlist": "Added to wishlist!",
+      "failedToAddToCart": "Failed to add item to cart. Please try again.",
+      "failedToUpdateWishlist": "Failed to update wishlist. Please try again."
     }
   },
   "toast": {
@@ -1199,6 +1211,7 @@
     "addProduct": "Add Product",
     "stats": {
       "totalProducts": "Total Products",
+      "activeProducts": "Active Products",
       "totalOrders": "Total Orders",
       "pendingOrders": "Pending Orders",
       "dispatchedOrders": "Dispatched Orders"
@@ -1214,6 +1227,9 @@
       "refresh": "Refresh",
       "allCategories": "All Categories",
       "allProducts": "All Products",
+      "active": "Active",
+      "inactive": "Inactive",
+      "recent": "Recent",
       "onSale": "On Sale",
       "lowStock": "Low Stock",
       "highRating": "High Rating",
@@ -1223,6 +1239,7 @@
         "brand": "Brand",
         "category": "Category",
         "price": "Price",
+        "language": "Language",
         "rating": "Rating",
         "stock": "Stock",
         "status": "Status",

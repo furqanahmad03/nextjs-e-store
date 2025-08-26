@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { Product } from "@/types/Product"
 import { useTranslations } from "next-intl"
@@ -14,33 +13,17 @@ export default function NewArrival() {
   const tHero = useTranslations('hero')
   const pathname = usePathname()
   
-  // Extract current language from pathname
   const currentLang = pathname.split('/')[1] || 'en'
 
-  // Fetch new arrival products from API
   React.useEffect(() => {
     const fetchNewArrivalProducts = async () => {
       try {
         const response = await fetch('/api/products/newarrival')
         const data = await response.json()
         
-        // Transform the data to match Product format
-        const transformedProducts = data.map((product: Product) => ({
-          id: product.id,
-          name: product.name,
-          description: product.description,
-          price: product.price,
-          image: product.image,
-          images: product.images || [product.image], // Use images array or fallback to single image
-          category: product.category,
-          subcategory: product.subcategory,
-          brand: product.brand,
-          rating: product.rating || 4.0,
-          stock: product.stock || 10,
-          isSale: product.isSale || false,
-        } as Product))
-        
-        setNewArrivalProducts(transformedProducts)
+        if (data.success && data.products) {
+          setNewArrivalProducts(data.products)
+        }
       } catch (error) {
         console.error('Error fetching new arrival products:', error)
       } finally {
@@ -72,7 +55,6 @@ export default function NewArrival() {
   return (
     <section className="w-full bg-white py-8">
       <div className="max-w-allowed mx-auto px-4">
-        {/* Header */}
         <div className="flex items-center gap-3 mb-8">
           <div className="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">
             {t('featured')}
@@ -80,82 +62,102 @@ export default function NewArrival() {
           <h2 className="text-2xl font-bold text-gray-900">{t('newArrivals')}</h2>
         </div>
 
-        {/* Product Grid Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Large Left Panel */}
           <div className="lg:col-span-1">
             <div className="relative h-full bg-black rounded-lg overflow-hidden group">
-              <Image
-                src={newArrivalProducts[0]?.image || "/ps5.png"}
-                alt={newArrivalProducts[0]?.name || "Product"}
-                fill
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                priority
-              />
+              <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
+                <div className="text-center text-white">
+                  <div className="w-20 h-20 mx-auto mb-4">
+                    <svg fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <p className="text-sm text-gray-300">Product Image</p>
+                </div>
+              </div>
               <div className="absolute bottom-6 left-6 text-white drop-shadow-lg">
-                <h3 className="text-2xl font-bold mb-2">{newArrivalProducts[0]?.name || "PlayStation 5"}</h3>
+                <h3 className="text-2xl font-bold mb-2">{newArrivalProducts[0]?.name || "Product"}</h3>
                 <p className="text-gray-300 mb-4 max-w-xs text-sm">
-                  {newArrivalProducts[0]?.description || "Black and White version of the PS5 coming out on sale."}
+                  {newArrivalProducts[0]?.description ? 
+                    newArrivalProducts[0].description.replace(/<[^>]*>/g, '').substring(0, 100) + '...' : 
+                    "Product description"
+                  }
                 </p>
                 <Link href={`/${currentLang}/products/${newArrivalProducts[0]?.id || 1}`} className="text-sm border border-white text-white font-medium hover:text-black hover:bg-white transition-colors duration-300 px-4 py-2 rounded-sm">{tHero('shopNow')}</Link>
               </div>
             </div>
           </div>
 
-          {/* Right Stacked Panels */}
           <div className="flex flex-col justify-end space-y-6 lg:col-span-1">
-            {/* Top Right Panel */}
             <div className="relative lg:h-64 h-52 bg-gradient-to-r from-gray-700 via-gray-700 to-gray-900 rounded-lg overflow-hidden group flex">
               <div className="w-1/2 flex items-end p-4">
                 <div className="text-white drop-shadow-lg">
-                  <h3 className="text-lg font-bold mb-1">{newArrivalProducts[1]?.name || "Women's Collections"}</h3>
+                  <h3 className="text-lg font-bold mb-1">{newArrivalProducts[1]?.name || "Product"}</h3>
                   <p className="text-gray-300 text-sm mb-3 max-w-xs">
-                    {newArrivalProducts[1]?.description || "Featured woman collections that give you another vibe."}
+                    {newArrivalProducts[1]?.description ? 
+                      newArrivalProducts[1].description.replace(/<[^>]*>/g, '').substring(0, 80) + '...' : 
+                      "Product description"
+                    }
                   </p>
                   <Link href={`/${currentLang}/products/${newArrivalProducts[1]?.id || 1}`} className="text-sm border border-white text-white font-medium hover:text-black hover:bg-white transition-colors duration-300 px-4 py-2 rounded-sm">{tHero('shopNow')}</Link>
                 </div>
               </div>
               <div className="w-1/2 h-full relative">
-                <Image
-                  src={newArrivalProducts[1]?.image || "/women-collection.png"}
-                  alt={newArrivalProducts[1]?.name || "Product"}
-                  fill
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
+                <div className="w-full h-full bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <div className="w-12 h-12 mx-auto mb-2">
+                      <svg fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <p className="text-xs text-gray-300">Image</p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Bottom Right Panels - Side by Side */}
             <div className="grid grid-cols-2 gap-4">
-              {/* Left Small Panel */}
               <div className="relative lg:h-64 h-52 bg-black rounded-lg overflow-hidden group">
-                <Image
-                  src={newArrivalProducts[2]?.image || "/speakers.png"}
-                  alt={newArrivalProducts[2]?.name || "Product"}
-                  fill
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
+                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <div className="w-12 h-12 mx-auto mb-2">
+                      <svg fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <p className="text-xs text-gray-300">Image</p>
+                  </div>
+                </div>
                 <div className="absolute bottom-4 left-4 text-white drop-shadow-lg">
-                  <h3 className="text-lg font-bold mb-1">{newArrivalProducts[2]?.name || "Speakers"}</h3>
+                  <h3 className="text-lg font-bold mb-1">{newArrivalProducts[2]?.name || "Product"}</h3>
                   <p className="text-gray-300 text-sm mb-3 max-w-xs">
-                    {newArrivalProducts[2]?.description || "Amazon wireless speakers"}
+                    {newArrivalProducts[2]?.description ? 
+                      newArrivalProducts[2].description.replace(/<[^>]*>/g, '').substring(0, 60) + '...' : 
+                      "Product description"
+                    }
                   </p>
                   <Link href={`/${currentLang}/products/${newArrivalProducts[2]?.id || 1}`} className="text-sm border border-white text-white font-medium hover:text-black hover:bg-white transition-colors duration-300 px-4 py-2 rounded-sm">{tHero('shopNow')}</Link>
                 </div>
               </div>
 
-              {/* Right Small Panel */}
               <div className="relative lg:h-64 h-52 bg-black rounded-lg overflow-hidden group">
-                <Image
-                  src={newArrivalProducts[3]?.image || "/perfumes.png"}
-                  alt={newArrivalProducts[3]?.name || "Product"}
-                  fill
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
+                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <div className="w-12 h-12 mx-auto mb-2">
+                      <svg fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <p className="text-xs text-gray-300">Image</p>
+                  </div>
+                </div>
                 <div className="absolute bottom-4 left-4 text-white drop-shadow-lg">
-                  <h3 className="text-lg font-bold mb-1">{newArrivalProducts[3]?.name || "Perfume"}</h3>
+                  <h3 className="text-lg font-bold mb-1">{newArrivalProducts[3]?.name || "Product"}</h3>
                   <p className="text-gray-300 text-sm mb-3 max-w-xs">
-                    {newArrivalProducts[3]?.description || "GUCCI INTENSE OUD EDP"}
+                    {newArrivalProducts[3]?.description ? 
+                      newArrivalProducts[3].description.replace(/<[^>]*>/g, '').substring(0, 60) + '...' : 
+                      "Product description"
+                    }
                   </p>
                   <Link href={`/${currentLang}/products/${newArrivalProducts[3]?.id || 1}`} className="text-sm border border-white text-white font-medium hover:text-black hover:bg-white transition-colors duration-300 px-4 py-2 rounded-sm">{tHero('shopNow')}</Link>
                 </div>

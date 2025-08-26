@@ -1,5 +1,4 @@
 import HeroSection from "@/components/HeroSection"
-import CategorySection from "@/components/CategorySection"
 import BestSellings from "@/components/BestSellings"
 import NewArrival from "@/components/NewArrival"
 import OurProducts from "@/components/OurProducts"
@@ -10,7 +9,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   return (
     <>
       <HeroSection />
-      <CategorySection />
       <BestSellings />
       <NewArrival />
       <OurProducts />

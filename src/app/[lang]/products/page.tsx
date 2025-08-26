@@ -21,7 +21,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import productsData from "@/app/api/products/products.json"
 import { Product } from "@/types/Product"
 import HeroSection from "@/components/HeroSection"
 import Link from "next/link"
@@ -31,9 +30,8 @@ import { usePathname } from "next/navigation"
 
 function ProductsPageContent() {
   const searchParams = useSearchParams()
-  const category = searchParams.get('category')
-  const subcategory = searchParams.get('subCategory')
-  const isSaleItems = searchParams.get('sale')
+  const categoryId = searchParams.get('categoryId')
+  const language = searchParams.get('language')
   const search = searchParams.get('search')
   const sort = searchParams.get('sort') || 'featured'
   const page = parseInt(searchParams.get('page') || '1')
@@ -41,90 +39,91 @@ function ProductsPageContent() {
   const t = useTranslations('products')
   const pathname = usePathname()
   
-  // Extract current language from pathname
   const currentLang = pathname.split('/')[1] || 'en'
+  const [products, setProducts] = React.useState<Product[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [categoryName, setCategoryName] = React.useState<string>('')
 
   useEffect(() => {
     document.title = `${t('title')} | Eco-Site`;
   }, [t]);
 
+  // Fetch category name if categoryId is provided
+  React.useEffect(() => {
+    const fetchCategoryName = async () => {
+      if (categoryId) {
+        try {
+          const response = await fetch('/api/products/categories')
+          const data = await response.json()
+          if (data.success && data.categories) {
+            const category = data.categories.find((cat: any) => cat.id === parseInt(categoryId))
+            if (category) {
+              setCategoryName(category.name)
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching category name:', error)
+        }
+      } else {
+        setCategoryName('')
+      }
+    }
 
+    fetchCategoryName()
+  }, [categoryId])
 
-  // Filter products based on query parameters
+  // Fetch products from API
+  React.useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true)
+        const params = new URLSearchParams()
+        if (categoryId) params.set('categoryId', categoryId)
+        if (language) params.set('language', language)
+        if (search) params.set('search', search)
+        
+        const response = await fetch(`/api/products?${params.toString()}`)
+        const data = await response.json()
+        
+        if (data.success && data.products) {
+          setProducts(data.products)
+        }
+      } catch (error) {
+        console.error('Error fetching products:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProducts()
+  }, [categoryId, language, search])
+
+  // Filter and sort products
   const filteredProducts = React.useMemo(() => {
-    let products = productsData as unknown as Product[]
-
-    // Filter by search query if provided
-    if (search) {
-      const searchLower = search.toLowerCase()
-      products = products.filter(product =>
-        product.name.toLowerCase().includes(searchLower) ||
-        product.description.toLowerCase().includes(searchLower) ||
-        product.category.toLowerCase().includes(searchLower) ||
-        product.subcategory.toLowerCase().includes(searchLower) ||
-        product.brand.toLowerCase().includes(searchLower)
-      )
-    }
-
-    // Filter by category if provided
-    if (category) {
-      products = products.filter(product =>
-        product.category.toLowerCase() === category.toLowerCase()
-      )
-    }
-
-    // Filter by subcategory if provided
-    if (subcategory) {
-      products = products.filter(product =>
-        product.subcategory.toLowerCase() === subcategory.toLowerCase()
-      )
-    }
-
-    if (isSaleItems) {
-      products = products.filter(product => product.isSale)
-    }
-
-    // Ensure all required Product fields are present
-    const processedProducts = products.map((product) => ({
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      image: product.image,
-      images: product.images || [product.image],
-      category: product.category,
-      subcategory: product.subcategory,
-      brand: product.brand,
-      rating: product.rating || 4.0,
-      stock: product.stock || 10,
-      isSale: product.isSale || false,
-    } as Product))
+    let filtered = [...products]
 
     // Apply sorting
     switch (sort) {
       case 'price-low-high':
-        processedProducts.sort((a, b) => a.price - b.price)
+        filtered.sort((a, b) => parseFloat(a.price) - parseFloat(b.price))
         break
       case 'price-high-low':
-        processedProducts.sort((a, b) => b.price - a.price)
-        break
-      case 'rating':
-        processedProducts.sort((a, b) => b.rating - a.rating)
+        filtered.sort((a, b) => parseFloat(b.price) - parseFloat(a.price))
         break
       case 'newest':
-        processedProducts.sort((a, b) => b.id - a.id) // Assuming higher ID = newer
+        filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         break
       case 'oldest':
-        processedProducts.sort((a, b) => a.id - b.id)
+        filtered.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
         break
       case 'featured':
       default:
-        // Keep original order (featured products first)
+        // Keep original order
         break
     }
 
-    return processedProducts
-  }, [category, subcategory, search, isSaleItems, sort])
+    return filtered
+  }, [products, sort])
 
   // Pagination logic
   const totalPages = Math.ceil(filteredProducts.length / productsPerPage)
@@ -135,10 +134,9 @@ function ProductsPageContent() {
   // Generate pagination URL with current filters
   const generatePageUrl = (pageNumber: number) => {
     const params = new URLSearchParams()
-    if (category) params.set('category', category)
-    if (subcategory) params.set('subcategory', subcategory)
+    if (categoryId) params.set('categoryId', categoryId)
+    if (language) params.set('language', language)
     if (search) params.set('search', search)
-    if (isSaleItems) params.set('sale', isSaleItems)
     if (sort && sort !== 'featured') params.set('sort', sort)
     if (pageNumber > 1) params.set('page', pageNumber.toString())
     return `/${currentLang}/products${params.toString() ? `?${params.toString()}` : ''}`
@@ -148,10 +146,8 @@ function ProductsPageContent() {
   const getPageTitle = () => {
     if (search) {
       return `${t('searchResults')} "${search}"`
-    } else if (category && subcategory) {
-      return `${category} - ${subcategory}`
-    } else if (category) {
-      return category
+    } else if (categoryId) {
+      return categoryName || `Category ${categoryId}`
     } else {
       return t('allProducts')
     }
@@ -160,15 +156,27 @@ function ProductsPageContent() {
   // Generate sort URL
   const generateSortUrl = (sortValue: string) => {
     const params = new URLSearchParams()
-    if (category) params.set('category', category)
-    if (subcategory) params.set('subCategory', subcategory)
+    if (categoryId) params.set('categoryId', categoryId)
+    if (language) params.set('language', language)
     if (search) params.set('search', search)
-    if (isSaleItems) params.set('sale', isSaleItems)
     if (sortValue !== 'featured') params.set('sort', sortValue)
     return `/${currentLang}/products${params.toString() ? `?${params.toString()}` : ''}`
   }
 
-
+  if (loading) {
+    return (
+      <div className="min-h-screen">
+        <div className="mb-4">
+          <HeroSection />
+        </div>
+        <div className="max-w-allowed mx-auto px-4 py-8">
+          <div className="flex items-center justify-center h-64">
+            <p>Loading products...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen">
@@ -176,7 +184,6 @@ function ProductsPageContent() {
         <HeroSection />
       </div>
       <div className="max-w-allowed mx-auto px-4 py-8">
-        {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-2 h-8 bg-red-500 rounded"></div>
@@ -186,7 +193,6 @@ function ProductsPageContent() {
             </div>
           </div>
 
-          {/* Breadcrumb */}
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -200,19 +206,11 @@ function ProductsPageContent() {
                   <Link href={`/${currentLang}/products`}>{t('products')}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              {category && (
+              {categoryId && (
                 <>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbPage>{category}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </>
-              )}
-              {subcategory && (
-                <>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>{subcategory}</BreadcrumbPage>
+                    <BreadcrumbPage>{categoryName || `Category ${categoryId}`}</BreadcrumbPage>
                   </BreadcrumbItem>
                 </>
               )}
@@ -228,16 +226,13 @@ function ProductsPageContent() {
           </Breadcrumb>
         </div>
 
-        {/* Results Count and Search Summary */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
             <p className="text-gray-600">
               {t('showing')} {startIndex + 1}-{Math.min(endIndex, filteredProducts.length)} {t('of')} {filteredProducts.length} {filteredProducts.length !== 1 ? t('products') : t('product')}
-              {category && ` ${t('in')} ${category}`}
-              {subcategory && ` - ${subcategory}`}
+              {categoryId && ` ${t('in')} ${categoryName || `Category ${categoryId}`}`}
             </p>
             
-            {/* Search Results Summary */}
             {search && (
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-500">{t('searchResultsFor')}</span>
@@ -247,9 +242,8 @@ function ProductsPageContent() {
                 <Link 
                   href={`/${currentLang}/products${(() => {
                     const params = new URLSearchParams()
-                    if (category) params.set('category', category)
-                    if (subcategory) params.set('subCategory', subcategory)
-                    if (isSaleItems) params.set('sale', isSaleItems)
+                    if (categoryId) params.set('categoryId', categoryId)
+                    if (language) params.set('language', language)
                     if (sort && sort !== 'featured') params.set('sort', sort)
                     return params.toString() ? `?${params.toString()}` : ''
                   })()}`}
@@ -264,7 +258,6 @@ function ProductsPageContent() {
             )}
           </div>
 
-          {/* Sort Options */}
           <div className="flex items-center gap-4">
             <span className="text-gray-600 text-sm">{t('sortBy')}</span>
             <Button 
@@ -293,24 +286,23 @@ function ProductsPageContent() {
             </Button>
             <Button 
               asChild
-              variant={sort === 'rating' ? 'default' : 'outline'} 
-              size="sm" 
-              className="text-sm"
-            >
-              <Link href={generateSortUrl('rating')}>{t('topRated')}</Link>
-            </Button>
-            <Button 
-              asChild
               variant={sort === 'newest' ? 'default' : 'outline'} 
               size="sm" 
               className="text-sm"
             >
               <Link href={generateSortUrl('newest')}>{t('newest')}</Link>
             </Button>
+            <Button 
+              asChild
+              variant={sort === 'oldest' ? 'default' : 'outline'} 
+              size="sm" 
+              className="text-sm"
+            >
+              <Link href={generateSortUrl('oldest')}>{t('oldest')}</Link>
+            </Button>
           </div>
         </div>
 
-        {/* Products Grid */}
         {currentProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {currentProducts.map((product) => (
@@ -326,10 +318,8 @@ function ProductsPageContent() {
             <p className="text-gray-600 mb-6">
               {search
                 ? `${t('noSearchResultsMessage')} "${search}". ${t('tryDifferentKeywords')}`
-                : category && subcategory
-                  ? `${t('noProductsInCategory')} ${category} - ${subcategory}`
-                  : category
-                    ? `${t('noProductsInCategory')} ${category}`
+                : categoryId
+                  ? `${t('noProductsInCategory')} ${categoryName || `Category ${categoryId}`}`
                     : t('noProductsAvailable')
               }
             </p>
@@ -350,21 +340,17 @@ function ProductsPageContent() {
           </div>
         )}
 
-        {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex justify-center mt-12">
             <Pagination>
               <PaginationContent>
-                {/* Previous Button */}
                 {page > 1 && (
                   <PaginationItem>
                     <PaginationPrevious href={generatePageUrl(page - 1)} />
                   </PaginationItem>
                 )}
 
-                {/* Page Numbers */}
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNumber) => {
-                  // Show first page, last page, current page, and pages around current
                   const shouldShow =
                     pageNumber === 1 ||
                     pageNumber === totalPages ||
@@ -394,7 +380,6 @@ function ProductsPageContent() {
                   return null
                 })}
 
-                {/* Next Button */}
                 {page < totalPages && (
                   <PaginationItem>
                     <PaginationNext href={generatePageUrl(page + 1)} />

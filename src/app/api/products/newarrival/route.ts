@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
-import productsData from '../products.json'
+import itemsData from '../Items.json'
+import { Product } from '@/types/Product'
 
 export async function GET() {
   try {
-    // Sort products by date_added (newest first) and get first 4
-    const newArrivalProducts = productsData
-      .sort((a, b) => new Date(b.date_added).getTime() - new Date(a.date_added).getTime())
+    // Sort products by createdAt (newest first) and get first 4
+    const newArrivalProducts = itemsData.products
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 4)
       .map(product => ({
         id: product.id,
@@ -13,14 +14,24 @@ export async function GET() {
         description: product.description,
         image: product.image,
         price: product.price,
-        category: product.category,
-        date_added: product.date_added,
-      }))
+        isActive: product.isActive,
+        categoryId: product.categoryId,
+        language: product.language,
+        lan_reference_id: product.lan_reference_id,
+        createdAt: product.createdAt,
+        updatedAt: product.updatedAt,
+      } as Product))
 
-    return NextResponse.json(newArrivalProducts)
+    return NextResponse.json({
+      success: true,
+      products: newArrivalProducts
+    })
   } catch (error) {
     return NextResponse.json(
-      { error: 'Failed to fetch new arrival products' },
+      { 
+        success: false,
+        error: 'Failed to fetch new arrival products' 
+      },
       { status: 500 }
     )
   }

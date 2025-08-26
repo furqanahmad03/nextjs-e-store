@@ -199,7 +199,13 @@
     "noProductsAvailable": "Nenhum produto disponível no momento",
     "browseAllProducts": "Navegar Todos os Produtos",
     "goBack": "Voltar",
-    "loading": "Carregando..."
+    "loading": "Carregando...",
+    "unavailable": "Indisponível",
+    "available": "Disponível",
+    "active": "Ativo",
+    "adding": "Adicionando...",
+    "addedToCart": "Adicionado ao carrinho",
+    "failedToAddToCart": "Erro ao adicionar ao carrinho"
   },
   "account": {
     "account": "Conta",
@@ -903,6 +909,7 @@
     "addProduct": "Adicionar Produto",
     "stats": {
       "totalProducts": "Total de Produtos",
+      "activeProducts": "Produtos Ativos",
       "totalOrders": "Total de Pedidos",
       "pendingOrders": "Pedidos Pendentes",
       "dispatchedOrders": "Pedidos Enviados"
@@ -918,6 +925,9 @@
       "refresh": "Atualizar",
       "allCategories": "Todas as Categorias",
       "allProducts": "Todos os Produtos",
+      "active": "Ativo",
+      "inactive": "Inativo",
+      "recent": "Recente",
       "onSale": "Em Oferta",
       "lowStock": "Estoque Baixo",
       "highRating": "Alta Avaliação",
@@ -927,6 +937,7 @@
         "brand": "Marca",
         "category": "Categoria",
         "price": "Preço",
+        "language": "Idioma",
         "rating": "Avaliação",
         "stock": "Estoque",
         "status": "Status",

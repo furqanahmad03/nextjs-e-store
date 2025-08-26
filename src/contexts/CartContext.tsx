@@ -169,52 +169,35 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return
       }
 
-      // Try to get product from API first
-      const response = await fetch('/api/cart', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, quantity })
-      })
-
+      // Try to get product from products API
+      const response = await fetch(`/api/products/${productId}`)
+      
       if (!response.ok) {
-        const errorData = await response.json()
-        if (errorData.error === 'Product not found') {
-          // If product not found in API, try to find it in wishlist
-          const wishlistItem = wishlist.find(item => item.id === productId)
-          if (wishlistItem) {
-            const newItem: CartItem = {
-              id: wishlistItem.id,
-              name: wishlistItem.name,
-              price: wishlistItem.price,
-              image: wishlistItem.image,
-              stock: wishlistItem.stock,
-              quantity: quantity,
-              total: wishlistItem.price * quantity
-            }
-            setItems(prevItems => [...prevItems, newItem])
-            toast.success(`Added ${wishlistItem.name} to cart!`)
-            return
-          }
-        }
-        throw new Error(errorData.error || 'Failed to add item to cart')
+        throw new Error('Product not found')
       }
 
       const productData = await response.json()
+      
+      if (!productData.success) {
+        throw new Error('Failed to fetch product data')
+      }
+
+      const product = productData.product
       const newItem: CartItem = {
-        id: productData.id,
-        name: productData.name,
-        price: productData.price,
-        image: productData.image,
-        stock: productData.stock,
-        quantity: productData.quantity,
-        total: productData.total
+        id: product.id,
+        name: product.name,
+        price: parseFloat(product.price),
+        image: product.image,
+        stock: product.isActive ? 10 : 0, // Default stock value
+        quantity: quantity,
+        total: parseFloat(product.price) * quantity
       }
       
       setItems(prevItems => [...prevItems, newItem])
-              toast.success(`Added ${productData.name} to cart!`)
+      toast.success(`Added ${product.name} to cart!`)
     } catch (error) {
       console.error('Error adding to cart:', error)
-              toast.error('Failed to add item to cart')
+      toast.error('Failed to add item to cart')
       throw error
     }
   }
@@ -236,20 +219,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // Additional validation to ensure quantity is within bounds
       if (quantity < 1) {
         toast.error('Quantity must be at least 1')
-        return
-      }
-
-      const response = await fetch(`/api/cart/${productId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ quantity }),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        toast.error(errorData.error || 'Failed to update cart item')
         return
       }
 
@@ -280,7 +249,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       })
     } catch (error) {
       console.error('Error updating cart item:', error)
-              toast.error('Failed to update item quantity')
+      toast.error('Failed to update item quantity')
     }
   }
 
@@ -288,14 +257,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const itemToRemove = items.find(item => item.id === productId)
       
-      const response = await fetch(`/api/cart/${productId}`, {
-        method: 'DELETE',
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to remove item from cart')
-      }
-
       setItems(prevItems => prevItems.filter(item => item.id !== productId))
       
       if (itemToRemove) {
@@ -303,7 +264,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (error) {
       console.error('Error removing item from cart:', error)
-              toast.error('Failed to remove item from cart')
+      toast.error('Failed to remove item from cart')
     }
   }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import productsData from '../../products/products.json'
+import itemsData from '../../products/Items.json'
+import { Product } from '@/types/Product'
 
 export async function PUT(
   request: Request,
@@ -18,8 +19,8 @@ export async function PUT(
       )
     }
 
-    // Find the product to check stock
-    const product = productsData.find(p => p.id === productId)
+    // Find the product to check availability
+    const product = itemsData.products.find(p => p.id === productId)
     if (!product) {
       return NextResponse.json(
         { error: 'Product not found' },
@@ -27,12 +28,23 @@ export async function PUT(
       )
     }
 
-    console.log('Product found:', { id: product.id, stock: product.stock })
+    console.log('Product found:', { id: product.id, isActive: product.isActive })
+
+    // Check if product is active
+    if (!product.isActive) {
+      return NextResponse.json(
+        { error: 'Product is not available' },
+        { status: 400 }
+      )
+    }
+
+    // Default stock value for active products
+    const defaultStock = 10
 
     // Validate against stock
-    if (quantity > product.stock) {
+    if (quantity > defaultStock) {
       return NextResponse.json(
-        { error: `Only ${product.stock} items available in stock` },
+        { error: `Only ${defaultStock} items available in stock` },
         { status: 400 }
       )
     }
@@ -43,7 +55,7 @@ export async function PUT(
     return NextResponse.json({
       id: productId,
       quantity: quantity,
-      stock: product.stock
+      stock: defaultStock
     })
   } catch (error) {
     console.error('Error in PUT /api/cart/[id]:', error)

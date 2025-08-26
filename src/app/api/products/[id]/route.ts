@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import products from "../products.json";
+import itemsData from "../Items.json";
+import { Product } from "@/types/Product";
 
 export async function GET(
     request: NextRequest,
@@ -8,7 +9,7 @@ export async function GET(
     try {
       const { id } = await params;
       const productId = parseInt(id);
-      const product = products.find(p => p.id === productId);
+      const product = itemsData.products.find(p => p.id === productId);
       
       if (!product) {
         return NextResponse.json(
@@ -17,7 +18,22 @@ export async function GET(
         );
       }
       
-      return NextResponse.json({ success: true, product });
+      // Return product with proper Product type structure
+      const productData: Product = {
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        image: product.image,
+        price: product.price,
+        isActive: product.isActive,
+        categoryId: product.categoryId,
+        language: product.language,
+        lan_reference_id: product.lan_reference_id,
+        createdAt: product.createdAt,
+        updatedAt: product.updatedAt,
+      };
+      
+      return NextResponse.json({ success: true, product: productData });
     } catch (error) {
       return NextResponse.json(
         { success: false, error: 'Failed to fetch product' }, 

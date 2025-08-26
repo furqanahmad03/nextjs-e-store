@@ -1,10 +1,10 @@
 "use client"
 
-import React, { useState, useEffect, useRef, Suspense } from "react"
+import React, { useState, useEffect, useRef, Suspense, useMemo } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
-import { Search, Heart, ShoppingCart, User, LogOut, Package, Settings, CreditCard, MapPin, Menu, X, ChevronDown } from "lucide-react"
+import { Search, Heart, ShoppingCart, User, LogOut, Package, Settings, CreditCard, MapPin, Menu, X } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
@@ -24,11 +24,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
 import { useCart } from "@/contexts/CartContext"
 import LanguageSelector from "@/components/LanguageSelector"
 
@@ -37,7 +32,8 @@ function NavbarContent() {
   const { getCartCount, getWishlistCount, isHydrated } = useCart()
   const [searchQuery, setSearchQuery] = useState("")
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [openCategories, setOpenCategories] = useState<string[]>([])
+  const [categories, setCategories] = useState<Array<{id: number, name: string}>>([])
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true)
   const pathname = usePathname()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -46,6 +42,35 @@ function NavbarContent() {
   
   // Extract current language from pathname
   const currentLang = pathname.split('/')[1] || 'en'
+
+  // Fetch categories from API
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/products/categories')
+        if (response.ok && isMounted) {
+          const data = await response.json()
+          if (data.success && isMounted) {
+            setCategories(data.categories || [])
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching categories:', error)
+      } finally {
+        if (isMounted) {
+          setIsLoadingCategories(false)
+        }
+      }
+    }
+
+    fetchCategories()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   // Debounced search using useRef
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -131,44 +156,16 @@ function NavbarContent() {
     setIsMobileMenuOpen(false)
   }
 
-  const toggleCategory = (category: string) => {
-    setOpenCategories(prev => 
-      prev.includes(category) 
-        ? prev.filter(c => c !== category)
-        : [...prev, category]
-    )
-  }
-
-  // Sidebar categories data
-  const womenFashionItems = [
-    { title: sidebarT('shoes'), href: `/${currentLang}/products?category=Woman+Fashion&subCategory=Shoes` },
-    { title: sidebarT('clothes'), href: `/${currentLang}/products?category=Woman+Fashion&subCategory=Clothes` },
-    { title: sidebarT('bags'), href: `/${currentLang}/products?category=Woman+Fashion&subCategory=Bags` },
-    { title: sidebarT('accessories'), href: `/${currentLang}/products?category=Woman+Fashion&subCategory=Accessories` },
-    { title: sidebarT('jewelry'), href: `/${currentLang}/products?category=Woman+Fashion&subCategory=Jewelry` },
-    { title: sidebarT('watches'), href: `/${currentLang}/products?category=Woman+Fashion&subCategory=Watches` },
-  ]
-
-  const menFashionItems = [
-    { title: sidebarT('shoes'), href: `/${currentLang}/products?category=Men+Fashion&subCategory=Shoes` },
-    { title: sidebarT('clothes'), href: `/${currentLang}/products?category=Men+Fashion&subCategory=Clothes` },
-    { title: sidebarT('bags'), href: `/${currentLang}/products?category=Men+Fashion&subCategory=Bags` },
-    { title: sidebarT('accessories'), href: `/${currentLang}/products?category=Men+Fashion&subCategory=Accessories` },
-    { title: sidebarT('watches'), href: `/${currentLang}/products?category=Men+Fashion&subCategory=Watches` },
-    { title: sidebarT('sunglasses'), href: `/${currentLang}/products?category=Men+Fashion&subCategory=Sunglasses` },
-  ]
-
-  const simpleCategories = [
-    { title: sidebarT('electronics'), href: `/${currentLang}/products?category=Electronics` },
-    { title: sidebarT('homeLifestyle'), href: `/${currentLang}/products?category=Home+Lifestyle` },
-    { title: sidebarT('medicine'), href: `/${currentLang}/products?category=Medicine` },
-    { title: sidebarT('sportsOutdoor'), href: `/${currentLang}/products?category=Sports+Outdoor` },
-    { title: sidebarT('automotive'), href: `/${currentLang}/products?category=Automotive` },
-    { title: sidebarT('books'), href: `/${currentLang}/products?category=Books` },
-    { title: sidebarT('babyToys'), href: `/${currentLang}/products?category=Baby+Toys` },
-    { title: sidebarT('groceriesPets'), href: `/${currentLang}/products?category=Groceries+Pets` },
-    { title: sidebarT('healthBeauty'), href: `/${currentLang}/products?category=Health+Beauty` },
-  ]
+  // Generate category links dynamically from API using useMemo
+  const categoryLinks = useMemo(() => {
+    if (isLoadingCategories || categories.length === 0) {
+      return []
+    }
+    return categories.map((category) => ({
+      title: category.name,
+      href: `/${currentLang}/products?category=${encodeURIComponent(category.name)}`
+    }))
+  }, [categories, isLoadingCategories, currentLang])
 
   return (
     <nav className="bg-white border-b border-gray-200 shadow-sm">
@@ -266,71 +263,34 @@ function NavbarContent() {
                     </h3>
                     
                     <div className="space-y-1">
-                      {/* Women's Fashion - Collapsible */}
-                      <Collapsible 
-                        open={openCategories.includes('womens')} 
-                        onOpenChange={() => toggleCategory('womens')}
-                      >
-                        <CollapsibleTrigger asChild>
-                          <button className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
-                            <span>{sidebarT('womensFashion')}</span>
-                            <ChevronDown className={`h-4 w-4 transition-transform ${openCategories.includes('womens') ? 'rotate-180' : ''}`} />
-                          </button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="pl-4">
-                          <div className="space-y-1 mt-2">
-                            {womenFashionItems.map((item) => (
-                              <Link
-                                key={item.title}
-                                href={item.href}
-                                onClick={closeMobileMenu}
-                                className="flex items-center px-4 py-2 rounded-lg text-gray-500 hover:bg-gray-50 transition-colors text-sm"
-                              >
-                                {item.title}
-                              </Link>
-                            ))}
+                      {isLoadingCategories ? (
+                        // Loading skeleton
+                        Array.from({ length: 6 }).map((_, index) => (
+                          <div
+                            key={index}
+                            className="px-4 py-3 rounded-lg bg-gray-100 animate-pulse"
+                          >
+                            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                           </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-
-                      {/* Men's Fashion - Collapsible */}
-                      <Collapsible 
-                        open={openCategories.includes('mens')} 
-                        onOpenChange={() => toggleCategory('mens')}
-                      >
-                        <CollapsibleTrigger asChild>
-                          <button className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
-                            <span>{sidebarT('mensFashion')}</span>
-                            <ChevronDown className={`h-4 w-4 transition-transform ${openCategories.includes('mens') ? 'rotate-180' : ''}`} />
-                          </button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="pl-4">
-                          <div className="space-y-1 mt-2">
-                            {menFashionItems.map((item) => (
-                              <Link
-                                key={item.title}
-                                href={item.href}
-                                onClick={closeMobileMenu}
-                                className="flex items-center px-4 py-2 rounded-lg text-gray-500 hover:bg-gray-50 transition-colors text-sm"
-                              >
-                                {item.title}
-                              </Link>
-                            ))}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-
-                      {/* Simple Categories */}
-                      {simpleCategories.map((category) => (
-                        <Link
-                          key={category.title}
-                          href={category.href}
-                          onClick={closeMobileMenu}
-                          className="flex items-center px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                        >
-                          {category.title}
-                        </Link>
-                      ))}
+                        ))
+                      ) : categoryLinks.length > 0 ? (
+                        // Dynamic Categories from API
+                        categoryLinks.map((category) => (
+                          <Link
+                            key={category.title}
+                            href={category.href}
+                            onClick={closeMobileMenu}
+                            className="flex items-center px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+                          >
+                            {category.title}
+                          </Link>
+                        ))
+                      ) : (
+                        // No categories available
+                        <div className="px-4 py-3 text-gray-500 text-sm">
+                          No categories available
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -365,6 +325,59 @@ function NavbarContent() {
                 {t('about')}
                 {isActive("/about") && <div className="nav-link-dot"></div>}
               </Link>
+              
+              {/* Desktop Categories Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className={`nav-link ${pathname.startsWith('/products') ? "nav-link-active" : "nav-link-inactive"}`}
+                  >
+                    {sidebarT('categories')}
+                    {pathname.startsWith('/products') && <div className="nav-link-dot"></div>}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-80 p-2 max-h-96 overflow-y-auto">
+                  <DropdownMenuLabel className="p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg mb-2">
+                    <div className="flex items-center space-x-3">
+                      <Package className="h-5 w-5 text-gray-600" />
+                      <span className="text-sm font-semibold text-gray-900">{sidebarT('categories')}</span>
+                    </div>
+                  </DropdownMenuLabel>
+                  <div className="grid grid-cols-1 gap-1">
+                    {isLoadingCategories ? (
+                      // Loading skeleton
+                      Array.from({ length: 8 }).map((_, index) => (
+                        <div
+                          key={index}
+                          className="p-3 rounded-lg bg-gray-100 animate-pulse"
+                        >
+                          <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                        </div>
+                      ))
+                    ) : categoryLinks.length > 0 ? (
+                      // Dynamic Categories from API
+                      categoryLinks.map((category) => (
+                        <DropdownMenuItem key={category.title} asChild>
+                          <Link
+                            href={category.href}
+                            className="flex items-center p-3 rounded-lg hover:bg-gray-50 transition-colors text-left"
+                          >
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">{category.title}</p>
+                            </div>
+                          </Link>
+                        </DropdownMenuItem>
+                      ))
+                    ) : (
+                      // No categories available
+                      <div className="p-3 text-gray-500 text-sm text-center">
+                        No categories available
+                      </div>
+                    )}
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
@@ -420,7 +433,7 @@ function NavbarContent() {
               </Link>
               
               {/* Desktop Profile Menu / Sign In Sign Up */}
-              <div className="hidden sm:block">
+              <div className="block">
               {!isHydrated ? (
                 // Show loading state during SSR to prevent hydration mismatch
                 <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse" />

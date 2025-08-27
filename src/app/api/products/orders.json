@@ -22,5 +22,41 @@
     "shipping": 0,
     "tax": 130,
     "codFee": 5
+  },
+  {
+    "id": "ORD1756305683506",
+    "customerName": "Hafiz Ahmad",
+    "customerEmail": "hfurqan.se@gmail.com",
+    "products": [
+      {
+        "productId": 464,
+        "name": "Four Beds and Two and a Half Baths",
+        "quantity": 3,
+        "price": 1100
+      },
+      {
+        "productId": 465,
+        "name": "Studio with One Bath\"",
+        "quantity": 1,
+        "price": 1300
+      },
+      {
+        "productId": 466,
+        "name": "Four Beds One Bath Allston MA",
+        "quantity": 1,
+        "price": 925
+      }
+    ],
+    "totalAmount": 6082.5,
+    "orderDate": "2025-08-27",
+    "status": "dispatched",
+    "shippingAddress": "Mian Channu, Lahore, Punjab 54590, United States",
+    "paymentMethod": "cod",
+    "customerPhone": "03304082111",
+    "billingAddress": "Mian Channu, Lahore, Punjab 54590, United States",
+    "subtotal": 5525,
+    "shipping": 0,
+    "tax": 552.5,
+    "codFee": 5
   }
 ]

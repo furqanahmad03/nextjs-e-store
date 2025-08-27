@@ -3,13 +3,11 @@
 import React, { useState, useEffect, useRef, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
 import {
   Search,
   Heart,
   ShoppingCart,
   User,
-  LogOut,
   Package,
   Settings,
   CreditCard,
@@ -41,7 +39,6 @@ import LanguageSelector from "@/components/LanguageSelector";
 import Image from "next/image";
 
 function NavbarContent() {
-  const { data: session, status } = useSession();
   const { getCartCount, getWishlistCount, isHydrated } = useCart();
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -120,10 +117,6 @@ function NavbarContent() {
 
     // Use debounced search for real-time updates
     debouncedSearch(query);
-  };
-
-  const handleLogout = () => {
-    signOut({ callbackUrl: `/${currentLang}` });
   };
 
   const isActive = (path: string) => {
@@ -414,14 +407,12 @@ function NavbarContent() {
                 )}
               </Link>
 
-              {/* Desktop Profile Menu / Sign In Sign Up */}
+              {/* Profile Menu - Always show as guest user */}
               <div>
                 {!isHydrated ? (
                   // Show loading state during SSR to prevent hydration mismatch
                   <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse" />
-                ) : status === "loading" ? (
-                  <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse" />
-                ) : !session ? (
+                ) : (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       asChild
@@ -446,12 +437,10 @@ function NavbarContent() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-gray-900 truncate">
-                              {/* {session.user?.name || "User"} */}
-                              Stickball User
+                              Guest User
                             </p>
                             <p className="text-xs text-gray-600 truncate">
-                              {/* {session.user?.email} */}
-                              developers@stickball.biz
+                              guest@stickball.biz
                             </p>
                             <div className="flex items-center mt-1">
                               <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
@@ -578,7 +567,7 @@ function NavbarContent() {
 
                       <DropdownMenuSeparator className="my-2" />
 
-                      {/* Settings and Logout */}
+                      {/* Settings */}
                       <div className="px-1">
                         <DropdownMenuItem
                           asChild
@@ -601,37 +590,9 @@ function NavbarContent() {
                             </div>
                           </Link>
                         </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                          onClick={handleLogout}
-                          className="flex items-center p-3 rounded-lg hover:bg-red-50 transition-colors text-red-600"
-                        >
-                          <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mr-3">
-                            <LogOut className="h-4 w-4 text-red-600" />
-                          </div>
-                          <div className="flex-1 text-left">
-                            <p className="text-sm font-medium">
-                              {t("signOut")}
-                            </p>
-                            <p className="text-xs text-red-500">
-                              {t("logoutAccount")}
-                            </p>
-                          </div>
-                        </DropdownMenuItem>
                       </div>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                ) : (
-                  <div className="flex items-center space-x-2">
-                    <Link href={`/${currentLang}/auth/signin`}>
-                      <Button size="sm" variant="outline">
-                        {t("signIn")}
-                      </Button>
-                    </Link>
-                    <Link href={`/${currentLang}/auth/signup`}>
-                      <Button size="sm">{t("signUp")}</Button>
-                    </Link>
-                  </div>
                 )}
               </div>
             </div>

@@ -1,6 +1,5 @@
 import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
-import AuthProvider from "@/components/providers/session-provider"
 import { CartProvider } from "@/contexts/CartContext"
 import { Toaster } from "@/components/ui/sonner"
 import { NextIntlClientProvider } from 'next-intl'
@@ -33,17 +32,15 @@ export default async function LangLayout({
 
   return (
     <NextIntlClientProvider messages={messages}>
-      <AuthProvider>
-        <CartProvider>
-          <div className="flex flex-col min-h-screen">
-            <Navbar />
-            <main className="flex-1">
-              {children}
-            </main>
-            <Footer />
-          </div>
-        </CartProvider>
-      </AuthProvider>
+      <CartProvider>
+        <div className="flex flex-col min-h-screen">
+          <Navbar />
+          <main className="flex-1">
+            {children}
+          </main>
+          <Footer />
+        </div>
+      </CartProvider>
       <Toaster />
     </NextIntlClientProvider>
   )

@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { promises as fs } from 'fs'
-import path from 'path'
+import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
+
+const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
 
 interface Order {
   id: string
@@ -14,7 +23,7 @@ interface Order {
   }>
   totalAmount: number
   orderDate: string
-  status: 'pending' | 'dispatched' | 'delivered' | 'received' | 'returned' | 'cancelled'
+  status: 'pending' | 'dispatched' | 'delivered' | 'returned' | 'cancelled'
   shippingAddress: string
   paymentMethod: string
   customerPhone: string
@@ -23,6 +32,44 @@ interface Order {
   shipping: number
   tax: number
   codFee: number
+}
+
+async function fetchOrdersFromS3() {
+  const key = 'orders/orders.json';
+  const getParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+  };
+  
+  try {
+    const command = new GetObjectCommand(getParams);
+    const result = await s3Client.send(command);
+    const bodyString = await result.Body?.transformToString() || '';
+    return JSON.parse(bodyString);
+  } catch (error) {
+    // If file doesn't exist, return empty array
+    return { orders: [] };
+  }
+}
+
+async function saveOrdersToS3(orders: Order[]) {
+  const key = 'orders/orders.json';
+  const uploadParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+    Body: JSON.stringify({
+      orders: orders,
+      totalCount: orders.length,
+      lastUpdated: new Date().toISOString(),
+      metadata: {
+        source: 'API',
+        version: '1.0'
+      }
+    }, null, 2),
+    ContentType: 'application/json',
+  };
+  const command = new PutObjectCommand(uploadParams);
+  await s3Client.send(command);
 }
 
 export async function PATCH(
@@ -34,7 +81,7 @@ export async function PATCH(
     const orderId = (await params).id
     
     // Validate status
-    const validStatuses = ['pending', 'dispatched', 'delivered', 'received', 'returned', 'cancelled']
+    const validStatuses = ['pending', 'dispatched', 'delivered', 'returned', 'cancelled']
     if (!validStatuses.includes(status)) {
       return NextResponse.json(
         { success: false, message: 'Invalid status provided' },
@@ -42,22 +89,9 @@ export async function PATCH(
       )
     }
     
-    // Path to orders.json file
-    const ordersFilePath = path.join(process.cwd(), 'src', 'app', 'api', 'products', 'orders.json')
-    
-    // Read existing orders
-    let orders: Order[] = []
-    try {
-      const existingData = await fs.readFile(ordersFilePath, 'utf-8')
-      if (existingData.trim()) {
-        orders = JSON.parse(existingData)
-      }
-    } catch (error) {
-      return NextResponse.json(
-        { success: false, message: 'No orders found' },
-        { status: 404 }
-      )
-    }
+    // Fetch existing orders from S3
+    const data = await fetchOrdersFromS3();
+    const orders: Order[] = data.orders || [];
     
     // Find and update the order
     const orderIndex = orders.findIndex(order => order.id === orderId)
@@ -81,8 +115,8 @@ export async function PATCH(
     // Update order status
     orders[orderIndex].status = status
     
-    // Write back to file
-    await fs.writeFile(ordersFilePath, JSON.stringify(orders, null, 2))
+    // Save back to S3
+    await saveOrdersToS3(orders);
     
     return NextResponse.json({ 
       success: true, 
@@ -105,8 +139,7 @@ function isValidStatusTransition(currentStatus: string, newStatus: string): bool
   const validTransitions: Record<string, string[]> = {
     'pending': ['dispatched', 'cancelled'],
     'dispatched': ['delivered'],
-    'delivered': ['received'],
-    'received': ['returned'],
+    'delivered': ['returned'],
     'returned': [], // Final status
     'cancelled': [] // Final status
   }

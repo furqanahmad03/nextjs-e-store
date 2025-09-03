@@ -29,10 +29,10 @@ export default function ProductCard({ product }: Props) {
   React.useEffect(() => {
     const fetchCategoryName = async () => {
       try {
-        const response = await fetch('/api/products/categories')
+        const response = await fetch('/api/categories')
         const data = await response.json()
-        if (data.success && data.categories) {
-          const category = data.categories.find((cat: Category) => cat.id === product.categoryId)
+        if (data.success && data.data.categories) {
+          const category = data.data.categories.find((cat: Category) => cat.id === product.categoryId)
           if (category) {
             setCategoryName(category.name)
           }

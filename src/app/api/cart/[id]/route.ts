@@ -1,6 +1,28 @@
 import { NextResponse } from 'next/server'
-import itemsData from '../../products/Items.json'
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3'
 import { Product } from '@/types/Product'
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
+
+const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
+
+async function fetchProductsFromS3() {
+  const key = 'products/products.json';
+  const getParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+  };
+  const command = new GetObjectCommand(getParams);
+  const result = await s3Client.send(command);
+  const bodyString = await result.Body?.transformToString() || '';
+  return JSON.parse(bodyString);
+}
 
 export async function PUT(
   request: Request,
@@ -19,8 +41,10 @@ export async function PUT(
       )
     }
 
-    // Find the product to check availability
-    const product = itemsData.products.find(p => p.id === productId)
+    // Fetch products from S3
+    const data = await fetchProductsFromS3();
+    const product = data.products.find((p: Product) => p.id === productId)
+    
     if (!product) {
       return NextResponse.json(
         { error: 'Product not found' },
@@ -30,7 +54,6 @@ export async function PUT(
 
     console.log('Product found:', { id: product.id, isActive: product.isActive })
 
-    // Check if product is active
     if (!product.isActive) {
       return NextResponse.json(
         { error: 'Product is not available' },
@@ -38,10 +61,8 @@ export async function PUT(
       )
     }
 
-    // Default stock value for active products
     const defaultStock = 10
 
-    // Validate against stock
     if (quantity > defaultStock) {
       return NextResponse.json(
         { error: `Only ${defaultStock} items available in stock` },
@@ -51,7 +72,6 @@ export async function PUT(
 
     console.log('Validation passed, updating quantity')
 
-    // Return updated item data
     return NextResponse.json({
       id: productId,
       quantity: quantity,
@@ -73,7 +93,6 @@ export async function DELETE(
   try {
     const productId = parseInt((await params).id)
     
-    // Return success response
     return NextResponse.json({
       id: productId,
       message: 'Item removed from cart'

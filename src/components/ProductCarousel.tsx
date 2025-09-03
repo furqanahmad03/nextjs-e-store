@@ -33,7 +33,7 @@ export default function ProductCarousel() {
   React.useEffect(() => {
     const fetchFeaturedProducts = async () => {
       try {
-        const response = await fetch('/api/products?limit=8')
+        const response = await fetch('/api/products/featured')
         const data = await response.json()
         
         if (data.success && data.products) {

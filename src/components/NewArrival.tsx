@@ -24,6 +24,11 @@ export default function NewArrival() {
   const getImagePath = (imagePath: string) => {
     if (!imagePath) return "/productImages/default.jpg";
 
+    // If it's already a full S3 URL, return as is
+    if (imagePath.startsWith("https://")) {
+      return imagePath;
+    }
+
     // If it's already a full path, return as is
     if (imagePath.startsWith("/productImages/")) {
       return imagePath;

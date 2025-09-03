@@ -183,7 +183,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         name: product.name,
         price: parseFloat(product.price),
         image: product.image,
-        stock: product.isActive ? 10 : 0, // Default stock value
+        stock: product.isActive ? 10 : 0,
         quantity: quantity,
         total: parseFloat(product.price) * quantity
       }

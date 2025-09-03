@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { promises as fs } from 'fs'
-import path from 'path'
+import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
+
+const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
 
 interface Order {
   id: string
@@ -27,6 +36,44 @@ interface Order {
   returnedAt?: string
 }
 
+async function fetchOrdersFromS3() {
+  const key = 'orders/orders.json';
+  const getParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+  };
+  
+  try {
+    const command = new GetObjectCommand(getParams);
+    const result = await s3Client.send(command);
+    const bodyString = await result.Body?.transformToString() || '';
+    return JSON.parse(bodyString);
+  } catch (error) {
+    // If file doesn't exist, return empty array
+    return { orders: [] };
+  }
+}
+
+async function saveOrdersToS3(orders: Order[]) {
+  const key = 'orders/orders.json';
+  const uploadParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+    Body: JSON.stringify({
+      orders: orders,
+      totalCount: orders.length,
+      lastUpdated: new Date().toISOString(),
+      metadata: {
+        source: 'API',
+        version: '1.0'
+      }
+    }, null, 2),
+    ContentType: 'application/json',
+  };
+  const command = new PutObjectCommand(uploadParams);
+  await s3Client.send(command);
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -42,10 +89,9 @@ export async function POST(
       )
     }
 
-    // Read the orders.json file
-    const ordersFilePath = path.join(process.cwd(), 'src/app/api/products/orders.json')
-    const ordersData = await fs.readFile(ordersFilePath, 'utf-8')
-    const orders: Order[] = JSON.parse(ordersData)
+    // Fetch existing orders from S3
+    const data = await fetchOrdersFromS3();
+    const orders: Order[] = data.orders || [];
 
     // Find the order to return
     const orderIndex = orders.findIndex(order => order.id === id)
@@ -75,8 +121,8 @@ export async function POST(
       returnedAt: new Date().toISOString()
     }
 
-    // Write the updated orders back to the file
-    await fs.writeFile(ordersFilePath, JSON.stringify(orders, null, 2))
+    // Save back to S3
+    await saveOrdersToS3(orders);
 
     return NextResponse.json({
       success: true,

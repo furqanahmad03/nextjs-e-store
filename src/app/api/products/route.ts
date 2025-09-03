@@ -1,25 +1,49 @@
 import { Product } from '@/types/Product';
 import { NextRequest, NextResponse } from 'next/server';
-import itemsData from './Items.json';
-import { writeFile } from 'fs/promises';
-import { join } from 'path';
+import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 
-// Use products from Items.json and make it mutable for operations
-const products: Product[] = itemsData.products as Product[];
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
 
-// Helper function to save products to Items.json file
-const saveProductsToFile = async () => {
-  try {
-    const filePath = join(process.cwd(), 'src', 'app', 'api', 'products', 'Items.json');
-    const updatedData = { ...itemsData, products };
-    await writeFile(filePath, JSON.stringify(updatedData, null, 2), 'utf-8');
-  } catch (error) {
-    console.error('Error saving products to file:', error);
-    throw new Error('Failed to save products to file');
-  }
-};
+const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
 
-// GET - Fetch all products with optional filtering
+async function fetchProductsFromS3() {
+  const key = 'products/products.json';
+  const getParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+  };
+  const command = new GetObjectCommand(getParams);
+  const result = await s3Client.send(command);
+  const bodyString = await result.Body?.transformToString() || '';
+  return JSON.parse(bodyString);
+}
+
+async function saveProductsToS3(products: Product[]) {
+  const key = 'products/products.json';
+  const uploadParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+    Body: JSON.stringify({
+      products: products,
+      totalCount: products.length,
+      uploadTimestamp: new Date().toISOString(),
+      metadata: {
+        source: 'API',
+        s3ImageUrls: true
+      }
+    }, null, 2),
+    ContentType: 'application/json',
+  };
+  const command = new PutObjectCommand(uploadParams);
+  await s3Client.send(command);
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -27,23 +51,22 @@ export async function GET(request: NextRequest) {
     const language = searchParams.get('language');
     const search = searchParams.get('search');
     const limit = searchParams.get('limit');
-    let filteredProducts = [...products];
     
-    // Filter by category ID
+    const data = await fetchProductsFromS3();
+    let filteredProducts = [...data.products];
+    
     if (categoryId) {
       filteredProducts = filteredProducts.filter(
         (product) => product.categoryId === parseInt(categoryId)
       );
     }
     
-    // Filter by language
     if (language) {
       filteredProducts = filteredProducts.filter(
         (product) => product.language === language
       );
     }
     
-    // Filter by search term
     if (search) {
       const searchLower = search.toLowerCase();
       filteredProducts = filteredProducts.filter(
@@ -53,10 +76,8 @@ export async function GET(request: NextRequest) {
       );
     }
     
-    // Filter only active products by default
     filteredProducts = filteredProducts.filter((product) => product.isActive);
     
-    // Filter by limit
     if (limit) {
       filteredProducts = filteredProducts.slice(0, parseInt(limit));
     }
@@ -79,15 +100,14 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Create new product
 export async function POST(request: NextRequest) {
   try {
     const productData = await request.json();
+    const data = await fetchProductsFromS3();
+    const products = data.products;
     
-    // Generate new ID
     const newId = Math.max(...products.map((p: Product) => p.id), 0) + 1;
     
-    // Create new product with generated ID and required fields
     const newProduct: Product = {
       id: newId,
       name: productData.name || '',
@@ -95,18 +115,15 @@ export async function POST(request: NextRequest) {
       image: productData.image || '',
       price: productData.price?.toString() || '0',
       isActive: productData.isActive !== undefined ? productData.isActive : true,
-      categoryId: productData.categoryId || 198, // Default category
+      categoryId: productData.categoryId || 198,
       language: productData.language || 'en',
       lan_reference_id: productData.lan_reference_id || '',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
     
-    // Add to products array
     products.push(newProduct);
-    
-    // Save to Items.json file
-    await saveProductsToFile();
+    await saveProductsToS3(products);
     
     return NextResponse.json({ success: true, product: newProduct });
   } catch (error) {
@@ -115,18 +132,17 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PUT - Update existing product
 export async function PUT(request: NextRequest) {
   try {
     const { id, ...updateData } = await request.json();
+    const data = await fetchProductsFromS3();
+    const products = data.products;
     
-    // Find and update product
     const productIndex = products.findIndex((p: Product) => p.id === id);
     if (productIndex === -1) {
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
     
-    // Update product with new updatedAt timestamp
     const updatedProduct = { 
       ...products[productIndex], 
       ...updateData,
@@ -134,9 +150,7 @@ export async function PUT(request: NextRequest) {
     };
     
     products[productIndex] = updatedProduct;
-    
-    // Save to Items.json file
-    await saveProductsToFile();
+    await saveProductsToS3(products);
     
     return NextResponse.json({ success: true, product: updatedProduct });
   } catch (error) {
@@ -145,7 +159,6 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-// DELETE - Delete product (soft delete by setting isActive to false)
 export async function DELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -155,21 +168,21 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Product ID is required' }, { status: 400 });
     }
     
-    // Find the product to soft delete
+    const data = await fetchProductsFromS3();
+    const products = data.products;
+    
     const productIndex = products.findIndex((p: Product) => p.id === parseInt(id));
     if (productIndex === -1) {
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
     
-    // Soft delete by setting isActive to false
     products[productIndex] = {
       ...products[productIndex],
       isActive: false,
       updatedAt: new Date().toISOString()
     };
     
-    // Save to Items.json file
-    await saveProductsToFile();
+    await saveProductsToS3(products);
     
     return NextResponse.json({ success: true, message: 'Product deleted successfully' });
   } catch (error) {

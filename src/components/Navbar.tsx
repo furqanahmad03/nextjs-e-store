@@ -140,11 +140,11 @@ function NavbarContent() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch('/api/products/categories');
+        const response = await fetch('/api/categories');
         if (response.ok) {
           const data = await response.json();
           if (data.success) {
-            setCategories(data.categories);
+            setCategories(data.data.categories);
           }
         }
       } catch (error) {

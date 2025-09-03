@@ -240,11 +240,11 @@ const DashboardPage = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch("/api/products/categories");
+        const response = await fetch("/api/categories");
         if (response.ok) {
           const data = await response.json();
           if (data.success) {
-            setCategories(data.categories);
+            setCategories(data.data.categories || data.data || []);
           } else {
             console.error("Failed to load categories from API");
             setCategories([]);
@@ -366,7 +366,7 @@ const DashboardPage = () => {
         formData.append("images", file);
       });
 
-      const response = await fetch("/api/upload", {
+      const response = await fetch("/api/upload-s3", {
         method: "POST",
         body: formData,
       });
@@ -379,11 +379,11 @@ const DashboardPage = () => {
           throw new Error(result.error);
         }
       } else {
-        throw new Error("Upload failed");
+        throw new Error("S3 upload failed");
       }
     } catch (error) {
-      console.error("Error uploading images:", error);
-      toast.error("Failed to upload images");
+      console.error("Error uploading images to S3:", error);
+      toast.error("Failed to upload images to S3");
       return [];
     }
   };

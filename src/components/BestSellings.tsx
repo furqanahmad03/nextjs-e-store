@@ -14,7 +14,7 @@ export default function BestSellings() {
   React.useEffect(() => {
     const fetchBestSellers = async () => {
       try {
-        const response = await fetch('/api/products?limit=8')
+        const response = await fetch('/api/products/bestsellers')
         const data = await response.json()
         
         if (data.success && data.products) {

@@ -1,11 +1,31 @@
 import { NextResponse } from 'next/server'
-import itemsData from '../products/Items.json'
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3'
 import { Product } from '@/types/Product'
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
+
+const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
+
+async function fetchProductsFromS3() {
+  const key = 'products/products.json';
+  const getParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+  };
+  const command = new GetObjectCommand(getParams);
+  const result = await s3Client.send(command);
+  const bodyString = await result.Body?.transformToString() || '';
+  return JSON.parse(bodyString);
+}
 
 export async function GET() {
   try {
-    // This would typically get cart from session storage on the client side
-    // For now, we'll return an empty cart structure
     return NextResponse.json({ items: [], total: 0 })
   } catch (error) {
     return NextResponse.json(
@@ -19,8 +39,9 @@ export async function POST(request: Request) {
   try {
     const { productId, quantity = 1 } = await request.json()
     
-    // Find the product in the Items.json data
-    const product = itemsData.products.find(p => p.id === productId)
+    // Fetch products from S3
+    const data = await fetchProductsFromS3();
+    const product = data.products.find((p: Product) => p.id === productId)
     
     if (!product) {
       return NextResponse.json(
@@ -29,7 +50,6 @@ export async function POST(request: Request) {
       )
     }
 
-    // Check if product is active
     if (!product.isActive) {
       return NextResponse.json(
         { error: 'Product is not available' },
@@ -37,17 +57,17 @@ export async function POST(request: Request) {
       )
     }
 
-    // Return the product data to be added to cart
     return NextResponse.json({
       id: product.id,
       name: product.name,
       price: parseFloat(product.price),
       image: product.image,
-      stock: 10, // Default stock value for active products
+      stock: 10,
       quantity: quantity,
       total: parseFloat(product.price) * quantity
     })
   } catch (error) {
+    console.error('Error in POST /api/cart:', error);
     return NextResponse.json(
       { error: 'Failed to add item to cart' },
       { status: 500 }

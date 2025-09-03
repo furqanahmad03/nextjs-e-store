@@ -1,14 +1,36 @@
 import { NextResponse } from 'next/server'
-import itemsData from '../Items.json'
-import { Product } from '@/types/Product'
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3'
+import { Product } from '@/types/Product';
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
+
+const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
+
+async function fetchProductsFromS3() {
+  const key = 'products/products.json';
+  const getParams = {
+    Bucket: BUCKET_NAME,
+    Key: key,
+  };
+  const command = new GetObjectCommand(getParams);
+  const result = await s3Client.send(command);
+  const bodyString = await result.Body?.transformToString() || '';
+  return JSON.parse(bodyString);
+}
 
 export async function GET() {
   try {
-    // Get 8 featured products (first 8 active products from the dataset)
-    const featuredProducts = itemsData.products
-      .filter(product => product.isActive)
+    const data = await fetchProductsFromS3();
+    const featuredProducts = data.products
+      .filter((product: Product) => product.isActive)
       .slice(0, 8)
-      .map(product => ({
+      .map((product: Product) => ({
         id: product.id,
         name: product.name,
         description: product.description,
